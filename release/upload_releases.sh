@@ -16,7 +16,7 @@ API="https://api.github.com"
 # ---------- 里程碑清单：tag|说明文件|exe路径|名称|是否预发布 ----------
 # 格式： TAG|NOTES|EXE|DISPLAY_NAME|PRE_RELEASE
 MILESTONES=(
-  "v1.1.4-toolbox|release/notes/v1.4-toolbox.md|研发工具箱/v1.4/研发工具箱 v1.4.exe|研发工具箱 v1.4.exe|true"
+  "v1.4-toolbox|release/notes/v1.4-toolbox.md|研发工具箱/v1.4/研发工具箱 v1.4.exe|研发工具箱 v1.4.exe|true"
   "v1.9-toolbox|release/notes/v1.9-toolbox.md|研发工具箱/v1.9/研发工具箱 v1.9.exe|研发工具箱 v1.9.exe|true"
   "v2.3.5-toolbox|release/notes/v2.3.5-toolbox.md|研发工具箱/v2.3.5/v2.8.3/研发工具箱.exe|研发工具箱 v2.3.5.exe|true"
   "v2.3.6-toolbox|release/notes/v2.3.6-toolbox.md|研发工具箱/v2.3.6/研发工具箱 v2.3.6.exe|研发工具箱 v2.3.6.exe|false"

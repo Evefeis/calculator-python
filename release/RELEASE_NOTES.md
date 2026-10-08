@@ -202,7 +202,6 @@ exe **不进 git**（758 MB），通过 GitHub Releases 分发：
 | [`v2.3.6-toolbox`](notes/v2.3.6-toolbox.md) | `研发工具箱 v2.3.6.exe`（内嵌 v2.9.1） | 41.0 MB | **正式** |
 | [`v2.3.5-toolbox`](notes/v2.3.5-toolbox.md) | `研发工具箱 v2.3.5.exe`（内嵌 v2.8.5） | 40.9 MB | 预发布 |
 | [`v1.9-toolbox`](notes/v1.9-toolbox.md) | `研发工具箱 v1.9.exe` | 40.9 MB | 预发布 |
-| [`v1.4-toolbox`](notes/v1.4-toolbox.md) | `研发工具箱 v1.4.exe` | 40.8 MB | 预发布 |
 
 标「预发布」是因为内嵌的成本核算版本已过时（v2.8.x 及更早，无品类归类与总览报表），
 保留仅为回溯需要，日常请用正式版。
@@ -237,13 +236,20 @@ exe **不进 git**（758 MB），通过 GitHub Releases 分发：
 
 <https://github.com/Evefeis/calculator-python/releases>
 
-| Tag | 产物 | 大小 | 状态 |
-|---|---|---:|---|
-| [`v2.9.1`](notes/v2.9.1.md) | `成本核算v2.9.1.exe` | 19.1 MB | **正式** |
-| [`v2.3.6-toolbox`](notes/v2.3.6-toolbox.md) | `研发工具箱 v2.3.6.exe`（内嵌 v2.9.1） | 41.0 MB | **正式** |
-| [`v2.3.5-toolbox`](notes/v2.3.5-toolbox.md) | `研发工具箱 v2.3.5.exe`（内嵌 v2.8.5） | 40.9 MB | 预发布 |
-| [`v1.9-toolbox`](notes/v1.9-toolbox.md) | `研发工具箱 v1.9.exe` | 40.9 MB | 预发布 |
-| [`v1.4-toolbox`](notes/v1.4-toolbox.md) | `研发工具箱 v1.4.exe` | 40.8 MB | 预发布 |
+| Tag | 附件名（实际） | 对应本地文件 | 大小 | 状态 |
+|---|---|---|---:|---|
+| [`v2.9.1`](notes/v2.9.1.md) | `BOM-Cost-Calculator-v2.9.1.exe` | `成本核算v2.9.1.exe` | 18.2 MB | **正式** |
+| [`v2.3.6-toolbox`](notes/v2.3.6-toolbox.md) | `RD-Toolbox-v2.3.6.exe` | `研发工具箱 v2.3.6.exe`（内嵌 v2.9.1） | 39.1 MB | **正式** |
+| [`v2.3.5-toolbox`](notes/v2.3.5-toolbox.md) | `RD-Toolbox-v2.3.5.exe` | `研发工具箱 v2.3.5.exe`（内嵌 v2.8.5） | 39.0 MB | 预发布 |
+| [`v1.9-toolbox`](notes/v1.9-toolbox.md) | `RD-Toolbox-v1.9.exe` | `研发工具箱 v1.9.exe` | 39.0 MB | 预发布 |
+| [`v1.4-toolbox`](notes/v1.4-toolbox.md) | `RD-Toolbox-v1.4.exe` | `研发工具箱 v1.4.exe` | 38.9 MB | 预发布 |
+
+> **附件名为何是英文**：GitHub 会**静默拒绝**非 ASCII 的附件名（PATCH 返回 200，
+> 但 `name` 仍是旧值），所以用英文名。Release 说明里已写明对应的本地中文文件名。
+>
+> **本仓库是 private**：未登录时点下载链接会 404，这是 GitHub 私有仓库的正常行为。
+> 同事需先登录 GitHub 账号（或用 API 端点 + token 取）。
+> 已验证：下载文件的 MD5 与本地一致（`f815b8bd...`，19,080,121 字节），传输无损。
 
 标「预发布」是因为内嵌的成本核算版本已过时（v2.8.x 及更早，无品类归类与总览报表），
 保留仅为回溯需要，日常请用正式版。
