@@ -103,30 +103,49 @@ exe 全部排除在库外，但文件都还在磁盘上（`dist\` 和各版本�
 
 ---
 
-## 四、推送到远程私有库（待你操作）
+## 四、推送到远程私有库
 
-本地仓库已经跑通，远程还没配。步骤：
+远程地址：`git@github.com:Evefeis/calculator-python.git`（仓库 `Evefeis/calculator-python`）
 
-### 第 1 步：在 GitHub / Gitee 建一个**私有**仓库
+### 为什么走 SSH 而不是 HTTPS
 
-- 名字建议：`calculator-python` 或 `pnl-bom-toolkit`
-- **勾选 Private**（必须）
-- 不要勾选 "Add a README"（本地已有提交，避免冲突）
+本机到 `github.com` 的 HTTPS 通道被代理拦截，返回 502：
 
-### 第 2 步：把仓库地址发我，或自己执行
+```
+fatal: unable to access 'https://github.com/...': CONNECT tunnel failed, response 502
+```
+
+已验证 `ssh.github.com:443` 通道**网络可达**，因此改用 SSH。
+配置写在 `~/.ssh/config`：把 `github.com` 指向 `ssh.github.com` 的 443 端口，
+并指定专用的密钥 `~/.ssh/id_ed25519_github`。
+
+好处是**以后推送再也不用输密码或 token**。
+
+### 日常推送
 
 ```bash
 cd /d/calculator_python
-git remote add origin https://github.com/<你的用户名>/<仓库名>.git
-git branch -M main
-git push -u origin main
+git add -A
+git commit -m "说明这次改了什么"
+git push
 ```
 
-推送时若要输密码，GitHub 需用 Personal Access Token（Gitee 用账号密码即可）。
+首次推送后 `git push` 即可，不必再带参数。
+
+### 换电脑后如何恢复
+
+1. 装 Git
+2. 生成新密钥并贴到 GitHub（Settings → SSH and GPG keys）
+3. `git clone git@github.com:Evefeis/calculator-python.git`
+4. 重建虚拟环境：`python -m venv .venv` + `pip install -r requirements.txt`
 
 ### ⚠️ 关于真实成本数据
 
-当前 `.gitignore` 已经把 160 份真实 BOM 报表挡在库外，**推上去的是纯源码**，不含派能真实的含税单价和成本数据。
+`.gitignore` 已把 160 份真实 BOM 报表挡在库外，**推上去的是纯源码**，
+不含派能真实的含税单价和成本数据。
+
+但源码内含本机绝对路径（如 `D:\工作\成本核算-脚本版\`）与价格库表结构信息，
+**该仓库必须保持 Private，不要转公开**。
 
 但请注意：源码里含有 `D:\工作\成本核算-脚本版\` 等**本机绝对路径**，以及价格库表结构信息。这些推私有库是可控的，**但不要推到公开仓库**。
 
