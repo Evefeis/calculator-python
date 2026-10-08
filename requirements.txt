@@ -1,0 +1,33 @@
+# BOM 成本核算 / 研发工具箱 —— 运行依赖
+#
+# 复现环境（Windows）：
+#   python -m venv .venv
+#   .venv\Scripts\activate
+#   pip install -r requirements.txt
+#
+# 版本为本机 .venv 实测锁定值，Python 3.12.2。
+# 说明：
+#   - tkinter / tkinterdnd2 依赖系统安装的 Tcl/Tk，不在 pip 依赖里；
+#     tkinterdnd2 只提供拖放控件，缺失时程序仍可运行（仅不支持拖放）。
+#   - overview_eval.py 是本项目自研模块，随源码入库，无需安装。
+#   - reportlab 仅用于导出 PDF 说明书，按需安装。
+
+# 核心：Excel 读写（核算主体逻辑）
+openpyxl==3.1.5
+
+# 界面：截图、图像验收、图标处理
+Pillow==12.3.0
+
+# 界面：拖放导入 xlsx
+tkinterdnd2
+
+# 导出 PDF 使用说明书（可选）
+reportlab
+
+# ---------------------------------------------------------------
+# 以下为「可选」依赖：
+#   程序本身不 import，但打包 exe 时若用到需一并安装。
+#   打包脚本 build_exe_*.py 中已 excludes 掉 pandas/numpy/scipy。
+# ---------------------------------------------------------------
+# pandas==3.0.5          # 数据统计（如需）
+# PyInstaller>=6.0       # 打包 exe，Windows 上还需单独装 pywin32

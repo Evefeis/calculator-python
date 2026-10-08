@@ -1,0 +1,19 @@
+﻿同一把尺子量「页面 frame 的实际尺寸」。内容区 content = 1225 x 920，正常时页面应与之逐项相同。
+
+【修复前 · 中途版本】place 的选项是「累加」的：先前留下的 width=1225 与后来的 relwidth=1 叠加，
+页面被撑成 2450 x 1840 —— 正好是 1225x920 的 2 倍：
+
+    [点击前]  page wh=(2450,1840) rootx=266 mgr='place'  area wh=(2422,1733) rootx=280 mgr='pack'  holder wh=(2422,1733) rootx=280 mgr='pack'  host wh=(2410,1733) rootx=280 mgr='pack'  cv wh=(2410,1733)
+    [switch 返回瞬间]  page wh=(2450,1840) rootx=266 mgr='place'  area wh=(2422,1733) rootx=280 mgr='pack'  holder wh=(2422,1733) rootx=280 mgr='pack'  host wh=(2410,1733) rootx=280 mgr='pack'  cv wh=(2410,1733)
+    [稳定后]  page wh=(2450,1840) rootx=266 mgr='place'  area wh=(2422,1733) rootx=280 mgr='pack'  holder wh=(2422,1733) rootx=280 mgr='pack'  host wh=(2410,1733) rootx=280 mgr='pack'  cv wh=(2410,1733)
+
+现象：纵向内容（1840 > 视口 1733）被挤出视口，底部操作栏 / 按钮 / 图例看不见
+      —— 这就是用户截图 2「这个按钮给我丢了」的真因。
+
+【修复后 · 定稿】全程先清零再用比例撑满（width=0 + relwidth=1）：
+
+    [点击前]  content wh=(1225,920)  page.place={'in': <tkinter.Frame object .!frame6>, 'x': '0', 'relx': '0', 'y': '0', 'rely': '0', 'width': '0', 'relwidth': '1', 'height': '0', 'relheight': '1', 'anchor': 'nw', 'bordermode': 'inside'}  page wh=(1225,920) rootx=266 mgr='place'  area wh=(1197,813) rootx=280 mgr='pack'  holder wh=(1197,813) rootx=280 mgr='pack'  host wh=(1185,813) rootx=280 mgr='pack'  cv wh=(1185,813)
+    [switch 返回瞬间]  content wh=(1225,920)  page.place={'in': <tkinter.Frame object .!frame6>, 'x': '0', 'relx': '0', 'y': '0', 'rely': '0', 'width': '0', 'relwidth': '1', 'height': '0', 'relheight': '1', 'anchor': 'nw', 'bordermode': 'inside'}  page wh=(1225,920) rootx=266 mgr='place'  area wh=(1197,813) rootx=280 mgr='pack'  holder wh=(1197,813) rootx=280 mgr='pack'  host wh=(1185,813) rootx=280 mgr='pack'  cv wh=(1185,813)
+    [稳定后]  content wh=(1225,920)  page.place={'in': <tkinter.Frame object .!frame6>, 'x': '0', 'relx': '0', 'y': '0', 'rely': '0', 'width': '0', 'relwidth': '1', 'height': '0', 'relheight': '1', 'anchor': 'nw', 'bordermode': 'inside'}  page wh=(1225,920) rootx=266 mgr='place'  area wh=(1197,813) rootx=280 mgr='pack'  holder wh=(1197,813) rootx=280 mgr='pack'  host wh=(1185,813) rootx=280 mgr='pack'  cv wh=(1185,813)
+
+修复后页面 wh=(1225,920)，与内容区一致；place 选项里 width=0、height=0。

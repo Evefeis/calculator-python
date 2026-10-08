@@ -1,0 +1,29 @@
+BOM 源码路径: C:\Users\LENOVO\WorkBuddy\2026-09-10-16-39-04\BOM二供识别工具.py
+App.__dict__ 里的列表控件: ['bom_lb', 'tree_db']
+---- 基线（原始工具 BOM二供识别工具.py） ----
+  Button     浏览文件...      x= 1024 y=  117 w= 113 h= 37 depth=5 {'anchor': 'center', 'expand': 0, 'fill': 'none', 'padx': 0, 'pady': 0, 'side': 'right'}
+  Button     添加目录         x= 1048 y=  161 w=  89 h= 37 depth=6 {'anchor': 'center', 'expand': 0, 'fill': 'x', 'padx': 0, 'pady': (0, 4), 'side': 'top'}
+  Button     清空           x= 1048 y=  202 w=  89 h= 37 depth=6 {'anchor': 'center', 'expand': 0, 'fill': 'x', 'padx': 0, 'pady': 0, 'side': 'top'}
+  Button     添加目录         x=  821 y=  267 w=  89 h= 37 depth=6 {'anchor': 'center', 'expand': 0, 'fill': 'none', 'padx': 2, 'pady': 0, 'side': 'left'}
+  Button     清空           x= 1080 y=  743 w=  57 h= 37 depth=5 {'anchor': 'center', 'expand': 0, 'fill': 'none', 'padx': 0, 'pady': 0, 'side': 'right'}
+  listbox x=35 y=167 w=992 h=66
+  host size 1180x860
+外壳 host: 就绪
+---- 实际（外壳内嵌） ----
+  Button     浏览文件...      x= -280 y= -158 w=   1 h=  1 depth=5 
+  Canvas     浏览文件...      x= 1026 y=   58 w= 131 h= 34 depth=5 {'anchor': 'center', 'expand': 0, 'fill': 'none', 'padx': 0, 'pady': 0, 'side': 'right'}
+  Button     添加目录         x= -280 y= -158 w=   1 h=  1 depth=6 
+  Button     清空           x= -280 y= -158 w=   1 h=  1 depth=6 
+  Canvas     清空           x= 1066 y=  138 w=  62 h= 34 depth=6 {'anchor': 'center', 'expand': 0, 'fill': 'none', 'padx': 0, 'pady': 0, 'side': 'top'}
+  Canvas     添加目录         x= 1038 y=  100 w= 119 h= 34 depth=6 {'anchor': 'center', 'expand': 0, 'fill': 'none', 'padx': 0, 'pady': (0, 4), 'side': 'top'}
+  Button     添加目录         x= -280 y= -158 w=   1 h=  1 depth=6 
+  Canvas     清空           x=  573 y=  198 w=  56 h= 34 depth=6 {'anchor': 'center', 'expand': 0, 'fill': 'none', 'padx': 2, 'pady': 0, 'side': 'left'}
+  Canvas     添加目录         x=  792 y=  198 w= 119 h= 34 depth=6 {'anchor': 'center', 'expand': 0, 'fill': 'none', 'padx': 2, 'pady': 0, 'side': 'left'}
+  Button     清空           x= -280 y= -158 w=   1 h=  1 depth=5 
+  Canvas     清空           x= 1095 y=  674 w=  62 h= 34 depth=5 {'anchor': 'center', 'expand': 0, 'fill': 'none', 'padx': 0, 'pady': 0, 'side': 'right'}
+  ! 同父不齐: [('浏览文件...', 1, 0), ('浏览文件...', 131, 1306)]
+  ! 同父不齐: [('添加目录', 1, 0), ('清空', 1, 0), ('清空', 62, 1346), ('添加目录', 119, 1318)]
+  ! 同父不齐: [('添加目录', 1, 0), ('清空', 56, 853), ('添加目录', 119, 1072)]
+  ! 同父不齐: [('清空', 1, 0), ('清空', 62, 1375)]
+  listbox x=17 y=103 w=1000 h=66
+  host size 1185x813

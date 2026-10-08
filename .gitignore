@@ -1,0 +1,119 @@
+# ============================================================
+# Python 通用忽略
+# ============================================================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+dist/
+pip-wheel-metadata/
+*.egg-info/
+.eggs/
+.installed.cfg
+*.egg
+MANIFEST
+
+# 虚拟环境
+.venv/
+venv/
+env/
+ENV/
+.python-version
+
+# 测试与类型检查缓存
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.nox/
+
+# ============================================================
+# PyInstaller 产物（本项目 1.2G 的主要来源）
+# 说明：exe 可由 build_exe_*.py / *.spec 重新生成，不进版本库。
+#       需要某个历史 exe 时，见 _索引.md 的「exe 清单」。
+# ============================================================
+*.exe
+*.exe.manifest
+*.dll
+*.pyd
+*.lib
+# onedir 产物：exe 所在文件夹名 == exe 主名
+/_baseDir/
+*.resources/
+
+# ============================================================
+# IDE / 编辑器
+# ============================================================
+.idea/
+.vscode/
+*.iml
+*.ipr
+*.iws
+*.sublime-project
+*.sublime-workspace
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ============================================================
+# 本项目的运行期状态文件
+# 说明：这些是「上次运行到哪」的记录，入库会造成频繁无意义 diff，
+#       且 cleaner_config.json 里含本机绝对路径。
+# ============================================================
+*_config.json
+!bom_flatten_config.json
+*.log
+toolbox_error.log
+cleaner_error.log
+自检截图/
+自检截图_exe/
+selfcheck_*.png
+
+# Excel / WPS 打开文件时生成的锁文件（不是合法 xlsx）
+~$*
+~$*.xlsx
+~$*.docx
+
+# ============================================================
+# 验证过程的可重生成产物（跑一次回归就会重新产出）
+# ============================================================
+out_*/
+output_打开文件夹验证/
+_运行日志/
+_run_all_out.txt
+_run_all_out*.txt
+*_out.txt
+*_out.xlsx
+*_result.xlsx
+*_结果_*.xlsx
+*_测试结果_*.xlsx
+*_测试原始数据_*.xlsx
+*_测试原始数据.xlsx
+*_最低价_*.xlsx
+out.xlsx
+verify_out/
+_screenshots/
+
+# 版本迭代过程中的临时验证目录（跑完即弃，内容是中间态）
+_tmp_*/
+_run_*/
+_原型_*/
+
+# ============================================================
+# 明确「要进库」的白名单（放在最后，逐条否定前面的通配）
+# ============================================================
+!*.spec
+!requirements.txt
+!.gitignore
+
+# 业务口径基准文件：品类字典 / 价格库 / 公共资源，是程序的运行前提
+!BOM成本核算/_公共资源/*.xlsx
+!**/品类映射-成本口径.xlsx
+!**/待归类前缀清单.xlsx
+!**/品类分歧清单.xlsx
+!BOM预处理/**/*.xlsx

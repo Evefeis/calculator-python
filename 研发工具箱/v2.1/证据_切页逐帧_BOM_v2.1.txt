@@ -1,0 +1,37 @@
+﻿源码 = 研发工具箱v2.1.py    页面 = bom（BOM 二供识别）
+
+方法：在真实 mainloop 里模拟「点开 BOM 二供识别」。每帧 = 一次完整事件循环（含重绘）+ 25ms，
+      逐帧抓整窗后抽样比像素。vs 基帧 = 与「点开前的首页」的差异；vs 上帧 = 与上一帧的差异。
+判读：vs 上帧 > 0 表示这一帧画面还在变（= 用户看到「内容重新排列」）。
+结论：f00 一步到位（19.15%），f01 起全为 0.00% —— 切页过程没有任何半新半旧的中间帧。
+
+[    709 ms] 首次 switch('bom') —— 构建页面
+[   3925 ms] 已建=True → 切回首页
+[   5165 ms] 抓基帧（首页）→ 点击 'bom'
+    [点击前]  content wh=(1225,920)  page.place={'in': <tkinter.Frame object .!frame6>, 'x': '0', 'relx': '0', 'y': '0', 'rely': '0', 'width': '0', 'relwidth': '1', 'height': '0', 'relheight': '1', 'anchor': 'nw', 'bordermode': 'inside'}  page wh=(1225,920) rootx=266 mgr='place'  area wh=(1197,813) rootx=280 mgr='pack'  holder wh=(1197,813) rootx=280 mgr='pack'  host wh=(1185,813) rootx=280 mgr='pack'  cv wh=(1185,813)
+    [switch 返回瞬间]  content wh=(1225,920)  page.place={'in': <tkinter.Frame object .!frame6>, 'x': '0', 'relx': '0', 'y': '0', 'rely': '0', 'width': '0', 'relwidth': '1', 'height': '0', 'relheight': '1', 'anchor': 'nw', 'bordermode': 'inside'}  page wh=(1225,920) rootx=266 mgr='place'  area wh=(1197,813) rootx=280 mgr='pack'  holder wh=(1197,813) rootx=280 mgr='pack'  host wh=(1185,813) rootx=280 mgr='pack'  cv wh=(1185,813)
+    [稳定后]  content wh=(1225,920)  page.place={'in': <tkinter.Frame object .!frame6>, 'x': '0', 'relx': '0', 'y': '0', 'rely': '0', 'width': '0', 'relwidth': '1', 'height': '0', 'relheight': '1', 'anchor': 'nw', 'bordermode': 'inside'}  page wh=(1225,920) rootx=266 mgr='place'  area wh=(1197,813) rootx=280 mgr='pack'  holder wh=(1197,813) rootx=280 mgr='pack'  host wh=(1185,813) rootx=280 mgr='pack'  cv wh=(1185,813)
+
+切页后逐帧（每帧 = 一次完整 mainloop 循环 + 25ms）
+  base   @   5165 ms   vs 基帧   0.00%   vs 上帧   0.00%
+  f00    @   5231 ms   vs 基帧  19.15%   vs 上帧  19.15%
+  f01    @   5303 ms   vs 基帧  19.15%   vs 上帧   0.00%
+  f02    @   5411 ms   vs 基帧  19.15%   vs 上帧   0.00%
+  f03    @   5478 ms   vs 基帧  19.15%   vs 上帧   0.00%
+  f04    @   5552 ms   vs 基帧  19.15%   vs 上帧   0.00%
+  f05    @   5628 ms   vs 基帧  19.15%   vs 上帧   0.00%
+  f06    @   5703 ms   vs 基帧  19.15%   vs 上帧   0.00%
+  f07    @   5789 ms   vs 基帧  19.15%   vs 上帧   0.00%
+  f08    @   5862 ms   vs 基帧  19.15%   vs 上帧   0.00%
+  f09    @   5944 ms   vs 基帧  19.15%   vs 上帧   0.00%
+  f10    @   6043 ms   vs 基帧  19.15%   vs 上帧   0.00%
+  f11    @   6119 ms   vs 基帧  19.15%   vs 上帧   0.00%
+  f12    @   6192 ms   vs 基帧  19.15%   vs 上帧   0.00%
+  f13    @   6249 ms   vs 基帧  19.15%   vs 上帧   0.00%
+  f14    @   6311 ms   vs 基帧  19.15%   vs 上帧   0.00%
+  f15    @   6369 ms   vs 基帧  19.15%   vs 上帧   0.00%
+  f16    @   6432 ms   vs 基帧  19.15%   vs 上帧   0.00%
+  f17    @   6503 ms   vs 基帧  19.15%   vs 上帧   0.00%
+  f18    @   6570 ms   vs 基帧  19.15%   vs 上帧   0.00%
+  f19    @   6633 ms   vs 基帧  19.15%   vs 上帧   0.00%
+  final  @   7482 ms   vs 基帧  19.15%   vs 上帧   0.00%

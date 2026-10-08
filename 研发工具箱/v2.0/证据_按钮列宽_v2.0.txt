@@ -1,0 +1,40 @@
+页面=bom  host=.!frame6.!frame3.!frame.!embedscroll.!canvas.!frame.!hostframe
+orig     Button x=0      y=0      w=1     h=1    reqw=57          side=       fill=       anchor=       am=0  parent=!frame2  [清空]
+orig     Button x=0      y=0      w=1     h=1    reqw=121         side=       fill=       anchor=       am=0  parent=!frame2  [更改文件夹...]
+orig     Button x=0      y=0      w=1     h=1    reqw=93          side=       fill=       anchor=       am=0  parent=!frame2  [打开目录]
+orig     Button x=0      y=0      w=1     h=1    reqw=78          side=       fill=       anchor=       am=0  parent=!frame  [▼ 下移]
+orig     Button x=0      y=0      w=1     h=1    reqw=78          side=       fill=       anchor=       am=0  parent=!frame  [▲ 优先]
+orig     Button x=0      y=0      w=1     h=1    reqw=57          side=       fill=       anchor=       am=0  parent=!frame  [删除]
+orig     Button x=0      y=0      w=1     h=1    reqw=89          side=       fill=       anchor=       am=0  parent=!frame  [添加目录]
+orig     Button x=0      y=0      w=1     h=1    reqw=122         side=       fill=       anchor=       am=0  parent=!frame  [+ 添加订单表]
+orig     Button x=0      y=0      w=1     h=1    reqw=57          side=       fill=       anchor=       am=0  parent=!frame2  [清空]
+orig     Button x=0      y=0      w=1     h=1    reqw=89          side=       fill=       anchor=       am=0  parent=!frame2  [添加目录]
+orig     Button x=0      y=0      w=1     h=1    reqw=113         side=       fill=       anchor=       am=0  parent=!frame3  [浏览文件...]
+orig     Button x=0      y=0      w=1     h=1    reqw=205         side=       fill=       anchor=       am=0  parent=!frame  [开始识别二供]
+RButton  Canvas x=911    y=374    w=155   h=34   reqw=155   pack  side=left   fill=none   anchor=center am=1  parent=!frame  [+ 添加订单表]
+RButton  Canvas x=1012   y=789    w=128   h=34   reqw=128   pack  side=right  fill=none   anchor=center am=1  parent=!frame2  [更改文件夹...]
+RButton  Canvas x=1070   y=374    w=119   h=34   reqw=119   pack  side=left   fill=none   anchor=center am=1  parent=!frame  [添加目录]
+RButton  Canvas x=1146   y=789    w=119   h=34   reqw=119   pack  side=right  fill=none   anchor=center am=1  parent=!frame2  [打开目录]
+RButton  Canvas x=1193   y=374    w=62    h=34   reqw=62    pack  side=left   fill=none   anchor=center am=1  parent=!frame  [删除]
+RButton  Canvas x=1259   y=374    w=85    h=34   reqw=85    pack  side=left   fill=none   anchor=center am=1  parent=!frame  [▲ 优先]
+RButton  Canvas x=1316   y=234    w=119   h=34   reqw=119   pack  side=right  fill=none   anchor=center am=1  parent=!frame3  [浏览文件...]
+RButton  Canvas x=1316   y=276    w=119   h=34   reqw=119   pack  side=top    fill=x      anchor=center am=1  parent=!frame2  [添加目录]
+RButton  Canvas x=1316   y=314    w=119   h=34   reqw=62    pack  side=top    fill=x      anchor=center am=1  parent=!frame2  [清空]
+RButton  Canvas x=1348   y=374    w=85    h=34   reqw=85    pack  side=left   fill=none   anchor=center am=1  parent=!frame  [▼ 下移]
+RButton  Canvas x=1373   y=850    w=62    h=34   reqw=62    pack  side=right  fill=none   anchor=center am=1  parent=!frame2  [清空]
+
+--- 按父容器分组的按钮列 ---
+[parent=!frame side=left fill=none]  <<< 不齐
+      x=911    w=155    + 添加订单表
+      x=1070   w=119    添加目录
+      x=1193   w=62     删除
+      x=1259   w=85     ▲ 优先
+      x=1348   w=85     ▼ 下移
+[parent=!frame2 side=right fill=none]  <<< 不齐
+      x=1012   w=128    更改文件夹...
+      x=1146   w=119    打开目录
+[parent=!frame2 side=top fill=x]  ok
+      x=1316   w=119    添加目录
+      x=1316   w=119    清空
+
+按钮列不齐(自检口径): []

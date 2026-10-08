@@ -1,0 +1,689 @@
+--- v2.8.4
++++ v2.8.5
+@@ -1,18 +1,24 @@
+ # -*- coding: utf-8 -*-
+-"""BOM 成本核算工作台 v2.8.4
+-
+-v2.8.4 更新：
+-  · 滚动条拖动不再撕裂：_do_sync 缓存宽高，只有真正变化时才更新
+-  · 主 canvas 增加平滑滚轮绑定
+-  · 手工 BOM 补齐标准 BOM 独有规则：电芯穿透、无效料号清空、智能删列
+-  · 料号为空的行，价格列与金额列强制清空（标准/手工 BOM 均适用）
+-  · 价税合计全部强制重写为公式：=数量列*价格列
+-  · 智能删除"标准用量"：仅当"标准用量"和"实际用量"同时存在时才删除
+-  · 合计行紧贴最后一行有效数据
+-  · 替代组统一逻辑：同组只保留一个有价行；保留替代→标黄；保留标准→清残留色
+-  · 表头规范化：单价→含税单价、总价→价税合计
+-  · 拖放使用 tkinterdnd2（主线程回调，Python 3.12 稳定）
+-  · 后台线程解析 BOM，多 Sheet 独立识别 + 透视跟随
+-  · 无有效列时强制折叠手工预览
++"""BOM 成本核算工作台 v2.8.5
++
++v2.8.5 更新（只改界面滚动与响应，业务规则与 v2.8.4 完全一致）：
++  【撕裂修复】
++  · 滚动条拖动期间「冻结」scrollregion 重算：拖动中不再重排内容，
++    彻底消除拖动时内容回弹/错位的撕裂感（松手后一次性校准）。
++  · 内层 frame 内容变化改为按帧合并（16ms 合帧 + 请求合并），
++    不再让 after_idle 回调风暴连续重排整页。
++  · scrollregion 采用稳定内容高（winfo_height / reqheight 取大值）并做缓存，
++    数值没变就绝不调用 configure，避免滚动条滑块长度反复抖动。
++  · canvas 宽度做缓存，宽度未变不再 itemconfig，省掉一次整树 relayout。
++  【卡顿修复】
++  · 滚轮事件统一路由：指针在预览表格/日志框上时由控件自身滚动，
++    不再被外层画布抢走（原来 Enter/Leave + bind_all/unbind_all 反复挂摘绑定）。
++  · 外层滚轮改为按像素平滑滚动，替代原来 1/10 视口的整屏跳动。
++  · 日志改为线程安全队列 + 80ms 批量刷新，Text 只做一次 insert/see，
++    后台解析 BOM 时不再用 after(0) 洪泛主线程（这是加载后拖动卡顿的主因）。
++  · 日志文本自动限长（保留最近 1500 行），避免越用越慢。
++  · 价格库透视结果按「路径+修改时间+大小」缓存，切换选中项不再重复读盘。
++  · 预览表格渲染加签名去重，同一份数据不重复重建列与行。
++  · 内容不足以滚动时自动隐藏外层滚动条，避免无效拖动。
+ """
+ import os
+@@ -20,8 +26,11 @@
+ import re
+ import json
++import time
++import queue
+ import ctypes
+ import warnings
+ import threading
+ import traceback
++from contextlib import contextmanager
+ import tkinter as tk
+ from tkinter import filedialog, messagebox, ttk, scrolledtext
+@@ -352,4 +361,39 @@
+             except Exception:
+                 pass
++
++
++# ★ v2.8.5：透视结果缓存（按 路径+修改时间+大小 命中）
++#    切换价格库选中项 / 重复加库时不再重复读盘解析，消除明显卡顿。
++_INSPECT_CACHE = {}
++_INSPECT_CACHE_MAX = 24
++
++
++def cached_fast_inspect(excel_path: str, max_rows: int = 25):
++    key = None
++    try:
++        st = os.stat(excel_path)
++        key = (os.path.abspath(excel_path), int(st.st_mtime), int(st.st_size), int(max_rows))
++    except Exception:
++        key = None
++    if key is not None:
++        cached = _INSPECT_CACHE.get(key)
++        if cached is not None:
++            return cached
++    result = fast_inspect_and_detect_excel(excel_path, max_rows=max_rows)
++    if key is not None and result and result[0]:
++        if len(_INSPECT_CACHE) >= _INSPECT_CACHE_MAX:
++            try:
++                _INSPECT_CACHE.pop(next(iter(_INSPECT_CACHE)), None)
++            except Exception:
++                _INSPECT_CACHE.clear()
++        _INSPECT_CACHE[key] = result
++    return result
++
++
++def clear_inspect_cache():
++    try:
++        _INSPECT_CACHE.clear()
++    except Exception:
++        pass
+ 
+ 
+@@ -1140,9 +1184,9 @@
+ 
+         try:
+-            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID('pylontech.costcleaner.app.v284')
++            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID('pylontech.costcleaner.app.v285')
+         except Exception:
+             pass
+ 
+-        self.root.title("派能科技 · BOM 成本核算工作台 (v2.8.4)")
++        self.root.title("派能科技 · BOM 成本核算工作台 (v2.8.5)")
+         self.root.geometry("980x950")
+         self.root.minsize(860, 800)
+@@ -1178,11 +1222,26 @@
+         self.manual_preview_visible = False
+         self.logo_img = None
++
++        # ---------- v2.8.5 滚动 / 渲染状态 ----------
+         self._sync_pending = False
+-        # ★ 缓存上次宽度/高度，避免拖动滑块时反复重排
+-        self._last_cw = -1
+-        self._last_need = -1
++        self._sync_after_id = None          # 合帧句柄（替代 after_idle 回调风暴）
++        self._last_set_width = -1           # 已写入内层 frame 的宽度
++        self._last_scrollregion = None      # 已生效的 scrollregion（缓存）
++        self._scroll_frozen = 0             # >0 表示冻结 scrollregion 重算（拖动中）
++        self._sb_visible = True             # 外层滚动条当前是否可见
++        self._preview_sig = None            # 价格库透视渲染签名（去重）
++        self._manual_preview_sig = None     # 手工 BOM 透视渲染签名（去重）
++
++        # ---------- v2.8.5 主线程消息泵 ----------
++        self._log_queue = queue.Queue()     # 线程安全日志队列
++        self._ui_queue = queue.Queue()      # 线程安全 UI 回调队列
++        self._pump_after_id = None
++        self.LOG_MAX_LINES = 2000
++        self.LOG_TRIM_TO = 1500
+ 
+         self.setup_styles()
+         self.create_layout()
++        self._start_message_pump()
++        self._setup_mousewheel_router()
+ 
+         _LOG_CALLBACK['fn'] = self.log
+@@ -1192,5 +1251,5 @@
+ 
+         self.log("=" * 50)
+-        self.log("BOM 成本核算工作台 v2.8.4 启动")
++        self.log("BOM 成本核算工作台 v2.8.5 启动")
+         self.log(f"  工作目录：{BASE_DIR}")
+         self.log(f"  参考库数量：{len(self.price_db_list)}")
+@@ -1220,18 +1279,88 @@
+         self.style.map("Thin.Vertical.TScrollbar", background=[("active", "#A9B7C6")])
+ 
++    # ================= 主线程消息泵（v2.8.5 消除卡顿） =================
+     def log(self, msg):
+-        try:
+-            self.root.after(0, self._log_impl, msg)
++        """线程安全的日志入队（后台线程可安全调用，不再 after(0) 洪泛主线程）"""
++        try:
++            self._log_queue.put_nowait(str(msg))
+         except Exception:
+             pass
+ 
++    def _post(self, fn, *args):
++        """把回调安全投递到主线程执行（替代后台线程直接 root.after）"""
++        try:
++            self._ui_queue.put_nowait((fn, args))
++        except Exception:
++            pass
++
++    def _start_message_pump(self):
++        self._pump_tick()
++
++    def _pump_tick(self):
++        try:
++            # 1) UI 回调队列（BOM 解析完成、进度、按钮状态等）
++            for _ in range(50):
++                try:
++                    fn, args = self._ui_queue.get_nowait()
++                except queue.Empty:
++                    break
++                try:
++                    fn(*args)
++                except Exception:
++                    self.log(traceback.format_exc())
++
++            # 2) 日志队列：一次性合并写入，只 see 一次
++            self._flush_logs()
++
++        except Exception:
++            pass
++        finally:
++            try:
++                self._pump_after_id = self.root.after(60, self._pump_tick)
++            except Exception:
++                self._pump_after_id = None
++
++    def _flush_logs(self):
++        items = []
++        try:
++            for _ in range(600):
++                try:
++                    items.append(self._log_queue.get_nowait())
++                except queue.Empty:
++                    break
++        except Exception:
++            pass
++        if not items:
++            return
++        w = getattr(self, 'log_text', None)
++        if w is None:
++            return
++        try:
++            at_bottom = True
++            try:
++                at_bottom = w.yview()[1] >= 0.999
++            except Exception:
++                at_bottom = True
++            ts = time.strftime('[%H:%M:%S] ')
++            w.insert('end', ''.join(ts + it + '\n' for it in items))
++            # 限长：避免日志越堆越多拖慢重绘
++            try:
++                total_lines = int(str(w.index('end-1c')).split('.')[0])
++                if total_lines > self.LOG_MAX_LINES:
++                    w.delete('1.0', f'{self.LOG_TRIM_TO}.0')
++            except Exception:
++                pass
++            if at_bottom:
++                w.see('end')
++        except Exception:
++            pass
++
+     def _log_impl(self, msg):
++        """兼容旧接口：直接写入（仅主线程使用）"""
+         try:
+             w = getattr(self, 'log_text', None)
+             if w is None:
+                 return
+-            import time as _t
+-            ts = _t.strftime('[%H:%M:%S] ')
+-            w.insert('end', ts + str(msg) + '\n')
++            w.insert('end', time.strftime('[%H:%M:%S] ') + str(msg) + '\n')
+             w.see('end')
+         except Exception:
+@@ -1240,4 +1369,9 @@
+     def _clear_log(self):
+         try:
++            while True:
++                try:
++                    self._log_queue.get_nowait()
++                except queue.Empty:
++                    break
+             self.log_text.delete('1.0', 'end')
+         except Exception:
+@@ -1277,5 +1411,5 @@
+         tk.Label(top_bar, text="|  BOM 智能成本核算工作台", font=("微软雅黑", 11, "bold"),
+                  bg="#FFFFFF", fg="#1E293B").pack(side="left")
+-        tk.Label(top_bar, text="● 企业版 v2.8.4", font=("微软雅黑", 8, "bold"),
++        tk.Label(top_bar, text="● 企业版 v2.8.5", font=("微软雅黑", 8, "bold"),
+                  bg="#EFF6FF", fg="#0284C7", padx=10, pady=3).pack(side="right", padx=16)
+ 
+@@ -1335,40 +1469,15 @@
+         self._main_win = self.main_canvas.create_window((0, 0), window=self.main_frame, anchor="nw")
+ 
+-        # ★ 分离两个事件：
+-        #   canvas 尺寸变化 → 设置内层 frame 宽度 + 更新 scrollregion
+-        #   内层 frame 内容变化 → 只更新 scrollregion（绝不改宽度，避免递归重排）
+-        def _on_canvas_configure(event):
+-            try:
+-                cw = max(event.width, 1)
+-                self.main_canvas.itemconfig(self._main_win, width=cw)
+-                # 延迟一帧，等内层 frame 完成布局再更新滚动区域
+-                self.root.after_idle(self._update_scrollregion)
+-            except Exception:
+-                pass
+-
+-        def _on_frame_configure(event):
+-            if self._sync_pending:
+-                return
+-            self._sync_pending = True
+-            self.root.after_idle(self._do_frame_sync)
+-
+-        self.main_canvas.bind("<Configure>", _on_canvas_configure)
+-        self.main_frame.bind("<Configure>", _on_frame_configure)
+-        # ★ 平滑滚轮绑定
+-        def _on_mousewheel(event):
+-            try:
+-                self.main_canvas.yview_scroll(int(-1 * (event.delta / 120)), "units")
+-            except Exception:
+-                pass
+-            return "break"
+-
+-        def _bind_mousewheel(_e=None):
+-            self.main_canvas.bind_all("<MouseWheel>", _on_mousewheel)
+-
+-        def _unbind_mousewheel(_e=None):
+-            self.main_canvas.unbind_all("<MouseWheel>")
+-
+-        self.main_canvas.bind("<Enter>", _bind_mousewheel)
+-        self.main_canvas.bind("<Leave>", _unbind_mousewheel)
++        # ★ v2.8.5：两类事件彻底分离 + 合帧
++        #   canvas 尺寸变化 → 仅在宽度真变时设置内层 frame 宽度（省掉一次整树重排）
++        #   内层 frame 内容变化 → 16ms 合帧后只校准 scrollregion
++        self.main_canvas.bind("<Configure>", self._on_canvas_configure)
++        self.main_frame.bind("<Configure>", self._on_frame_configure)
++
++        # ★ v2.8.5：拖动滑块期间冻结 scrollregion 重算 → 消除撕裂/回弹
++        self.main_vsb.bind("<ButtonPress-1>", self._begin_scroll_drag, add="+")
++        self.main_vsb.bind("<ButtonRelease-1>", self._end_scroll_drag, add="+")
++        self.main_vsb.bind("<ButtonPress-3>", self._begin_scroll_drag, add="+")
++        self.main_vsb.bind("<ButtonRelease-3>", self._end_scroll_drag, add="+")
+ 
+         main_content = tk.Frame(self.main_frame, bg="#F8FAFC")
+@@ -1601,16 +1710,16 @@
+         self.log_text.pack(fill="x")
+ 
+-    # ================= 滚动同步（缓存宽高，消除撕裂） =================
+-    def _update_scrollregion(self):
+-        """只更新滚动区域（不碰内层 frame 宽度）"""
+-        try:
+-            bbox = self.main_canvas.bbox("all")
+-            if bbox:
+-                self.main_canvas.configure(scrollregion=bbox)
++    # ================= 滚动同步（v2.8.5：合帧 + 缓存 + 拖动冻结） =================
++    def _schedule_frame_sync(self, delay=16):
++        """合并多次布局请求，到期只校准一次（替代 after_idle 回调风暴）"""
++        if self._sync_after_id is not None:
++            return
++        try:
++            self._sync_after_id = self.root.after(delay, self._do_frame_sync)
+         except Exception:
+-            pass
++            self._sync_after_id = None
+ 
+     def _do_frame_sync(self):
+-        """内层 frame 内容变化时的回调（去抖后执行）"""
++        self._sync_after_id = None
+         self._sync_pending = False
+         self._update_scrollregion()
+@@ -1619,4 +1728,175 @@
+     def _do_sync(self):
+         self._do_frame_sync()
++
++    def _content_height(self):
++        """内容真实高度：取「已布局高度」与「请求高度」的较大值，避免校准抖动"""
++        try:
++            f = self.main_frame
++            return max(int(f.winfo_height()), int(f.winfo_reqheight()), 1)
++        except Exception:
++            return 1
++
++    def _update_scrollregion(self, force=False):
++        """只校准滚动区域；数值没变绝不 configure（消除滑块长度抖动与撕裂）"""
++        if self._scroll_frozen and not force:
++            return
++        try:
++            ch = self._content_height()
++            cw = max(int(self.main_canvas.winfo_width()), 1)
++            vh = max(int(self.main_canvas.winfo_height()), 1)
++            # 1) 自动显隐外层滚动条（内容放得下就收起，避免无效拖动）
++            try:
++                if ch <= vh:
++                    need_sb = False
++                elif ch > vh + 24:
++                    need_sb = True
++                else:
++                    need_sb = self._sb_visible
++                if need_sb != self._sb_visible:
++                    self._sb_visible = need_sb
++                    if need_sb:
++                        self.main_vsb.pack(side="right", fill="y", before=self.main_canvas)
++                    else:
++                        self.main_vsb.pack_forget()
++            except Exception:
++                pass
++            # 2) 更新滚动区域（缓存命中则完全不动，不触发任何重绘）
++            region = (0, 0, cw, ch)
++            if region != self._last_scrollregion:
++                self._last_scrollregion = region
++                self.main_canvas.configure(scrollregion=region)
++                # 内容变矮时把视图夹回有效范围，避免出现"越界空白/错位"观感
++                try:
++                    span = ch - vh
++                    if span <= 0:
++                        self.main_canvas.yview_moveto(0)
++                    elif self.main_canvas.canvasy(0) > span:
++                        self.main_canvas.yview_moveto(span / float(ch))
++                except Exception:
++                    pass
++        except Exception:
++            pass
++
++    @contextmanager
++    def _suspend_scroll_sync(self):
++        """批量改动界面内容时挂起校准，结束后只校准一次"""
++        self._scroll_frozen += 1
++        try:
++            yield
++        finally:
++            try:
++                self._scroll_frozen = max(0, self._scroll_frozen - 1)
++                if self._scroll_frozen == 0:
++                    self._schedule_frame_sync(1)
++            except Exception:
++                pass
++
++    def _on_canvas_configure(self, event):
++        try:
++            cw = max(int(event.width), 1)
++            if cw != self._last_set_width:
++                self._last_set_width = cw
++                self.main_canvas.itemconfig(self._main_win, width=cw)
++            self._schedule_frame_sync(1)
++        except Exception:
++            pass
++
++    def _on_frame_configure(self, event=None):
++        self._schedule_frame_sync(16)
++
++    # ---------- 拖动滑块期间冻结校准 ----------
++    def _begin_scroll_drag(self, event=None):
++        self._scroll_frozen += 1
++        if self._sync_after_id is not None:
++            try:
++                self.root.after_cancel(self._sync_after_id)
++            except Exception:
++                pass
++            self._sync_after_id = None
++        try:
++            self.root.after(4000, self._drag_watchdog)
++        except Exception:
++            pass
++
++    def _drag_watchdog(self):
++        """看门狗：万一没收到松手事件，强制解除冻结，避免界面永不校准"""
++        if self._scroll_frozen > 0:
++            self._scroll_frozen = 0
++            self._schedule_frame_sync(1)
++
++    def _end_scroll_drag(self, event=None):
++        try:
++            self._scroll_frozen = max(0, self._scroll_frozen - 1)
++        except Exception:
++            self._scroll_frozen = 0
++        if self._scroll_frozen == 0:
++            self._schedule_frame_sync(20)
++
++    # ================= 滚轮路由（v2.8.5：消除内层表格与外层画布争抢） =================
++    def _setup_mousewheel_router(self):
++        """只挂一次全局滚轮：命中内部可滚动控件就交给它，否则才滚外层"""
++        try:
++            # 先摘掉 Tk 默认的类级滚轮绑定，避免「一次滚轮滚两处」的加倍卡顿
++            for cls in ("Treeview", "TtkTreeview", "Text", "TkText", "Listbox", "TkListbox"):
++                try:
++                    self.root.unbind_class(cls, "<MouseWheel>")
++                except Exception:
++                    pass
++            self.root.bind_all("<MouseWheel>", self._on_global_wheel, add="+")
++        except Exception:
++            pass
++
++    def _on_global_wheel(self, event):
++        try:
++            w = None
++            try:
++                w = self.root.winfo_containing(event.x_root, event.y_root)
++            except Exception:
++                w = None
++            if w is None:
++                w = getattr(event, "widget", None)
++            delta = int(getattr(event, "delta", 0) or 0)
++            step = -1 if delta > 0 else 1
++            node = w
++            guard = 0
++            while node is not None and guard < 24:
++                guard += 1
++                if node is self.main_canvas:
++                    break
++                try:
++                    cls = node.winfo_class()
++                except Exception:
++                    cls = ""
++                if cls in ("Treeview", "Text", "Listbox"):
++                    try:
++                        node.yview_scroll(step * 3, "units")
++                    except Exception:
++                        pass
++                    return "break"
++                try:
++                    node = node.master
++                except Exception:
++                    node = None
++            # 兜底：滚动外层主画布（按像素，平滑）
++            self._scroll_main_by_pixels(-int(delta * 0.5))
++            return "break"
++        except Exception:
++            return None
++
++    def _scroll_main_by_pixels(self, dy):
++        """按像素平滑滚动（替代原来 1/10 视口的整屏跳动）"""
++        try:
++            canvas = self.main_canvas
++            ch = self._content_height()
++            vh = max(int(canvas.winfo_height()), 1)
++            span = ch - vh
++            if span <= 0:
++                canvas.yview_moveto(0)
++                return
++            cur = canvas.canvasy(0)
++            new = max(0, min(cur + dy, span))
++            canvas.yview_moveto(new / float(ch))
++        except Exception:
++            pass
+ 
+     # ================= 拖放 =================
+@@ -1710,5 +1990,5 @@
+                 if any(item.get("path") == f for item in self.price_db_list):
+                     continue
+-                _, _, _, auto_c, auto_p = fast_inspect_and_detect_excel(f, max_rows=25)
++                _, _, _, auto_c, auto_p = cached_fast_inspect(f, max_rows=25)
+                 self.price_db_list.append({
+                     "path": f,
+@@ -1741,5 +2021,5 @@
+             except Exception as e:
+                 self.log(f"[解析] {os.path.basename(f)} 失败: {e}")
+-        self.root.after(0, self._on_bom_files_loaded, loaded, files)
++        self._post(self._on_bom_files_loaded, loaded, files)
+ 
+     def _on_bom_files_loaded(self, loaded, files):
+@@ -1760,4 +2040,19 @@
+ 
+     def render_sheet_checkboxes(self, sheet_names):
++        """v2.8.5：重建 Sheet 勾选区期间冻结外层校准（Sheet 多时不再整页重排多次）"""
++        self._scroll_frozen += 1
++        try:
++            self._render_sheet_checkboxes_impl(sheet_names)
++        except Exception as e:
++            self.log(f"[Sheet] 渲染失败：{e}")
++        finally:
++            try:
++                self._scroll_frozen = max(0, self._scroll_frozen - 1)
++                if self._scroll_frozen == 0:
++                    self._schedule_frame_sync(1)
++            except Exception:
++                pass
++
++    def _render_sheet_checkboxes_impl(self, sheet_names):
+         for w in self.sheet_checks_box.winfo_children():
+             w.destroy()
+@@ -1802,4 +2097,19 @@
+ 
+     def _preview_sheet(self, sheet_name):
++        """v2.8.5：整段预览切换期间冻结外层滚动区校准，结束后只校准一次"""
++        self._scroll_frozen += 1
++        try:
++            self._preview_sheet_impl(sheet_name)
++        except Exception as e:
++            self.log(f"[预览] 切换失败：{e}")
++        finally:
++            try:
++                self._scroll_frozen = max(0, self._scroll_frozen - 1)
++                if self._scroll_frozen == 0:
++                    self._schedule_frame_sync(1)
++            except Exception:
++                pass
++
++    def _preview_sheet_impl(self, sheet_name):
+         if sheet_name not in self.sheet_infos:
+             return
+@@ -1880,14 +2190,20 @@
+     def _render_manual_preview_grid(self, col_letters, raw_rows):
+         try:
++            display = [tuple(str(v) if v is not None else "" for v in row) for row in raw_rows]
++            sig = (tuple(col_letters), tuple(display))
++            if sig == self._manual_preview_sig:
++                return   # 同一 Sheet 同一份数据不重复重建
++            self._manual_preview_sig = sig
+             tree = self.manual_preview_tree
+-            for c in tree.get_children():
+-                tree.delete(c)
+-            tree["columns"] = col_letters
+-            for let in col_letters:
+-                tree.heading(let, text=f"{let} 列")
+-                tree.column(let, width=95, anchor="center")
+-            for row in raw_rows:
+-                row_display = [str(val) if val is not None else "" for val in row]
+-                tree.insert("", "end", values=row_display)
++            with self._suspend_scroll_sync():
++                for c in tree.get_children():
++                    tree.delete(c)
++                if tuple(tree["columns"]) != tuple(col_letters):
++                    tree["columns"] = col_letters
++                    for let in col_letters:
++                        tree.heading(let, text=f"{let} 列")
++                        tree.column(let, width=95, anchor="center")
++                for row_display in display:
++                    tree.insert("", "end", values=row_display)
+         except Exception as e:
+             self.log(f"[预览] 渲染失败：{e}")
+@@ -1993,7 +2309,11 @@
+ 
+     def clear_preview(self):
+-        for c in self.tree_preview.get_children():
+-            self.tree_preview.delete(c)
+-        self.tree_preview["columns"] = []
++        try:
++            for c in self.tree_preview.get_children():
++                self.tree_preview.delete(c)
++            self.tree_preview["columns"] = []
++        except Exception:
++            pass
++        self._preview_sig = None
+ 
+     def on_db_selected(self, event):
+@@ -2005,5 +2325,5 @@
+         file_path = item_data.get("path", "")
+         col_letters, raw_rows, dropdown_options, auto_c, auto_p = \
+-            fast_inspect_and_detect_excel(file_path, max_rows=25)
++            cached_fast_inspect(file_path, max_rows=25)
+         self.combo_code["values"] = dropdown_options
+         self.combo_price["values"] = dropdown_options
+@@ -2037,14 +2357,26 @@
+ 
+     def render_preview_grid(self, col_letters, raw_rows):
+-        self.clear_preview()
+         if not col_letters or not raw_rows:
++            self.clear_preview()
+             return
+-        self.tree_preview["columns"] = col_letters
+-        for let in col_letters:
+-            self.tree_preview.heading(let, text=f"{let} 列")
+-            self.tree_preview.column(let, width=95, anchor="center")
+-        for row in raw_rows:
+-            row_display = [str(val) if val is not None else "" for val in row]
+-            self.tree_preview.insert("", "end", values=row_display)
++        try:
++            display = [tuple(str(v) if v is not None else "" for v in row) for row in raw_rows]
++            sig = (tuple(col_letters), tuple(display))
++            if sig == self._preview_sig:
++                return   # 同一份数据不重复重建，避免无谓重排
++            self._preview_sig = sig
++            tree = self.tree_preview
++            with self._suspend_scroll_sync():
++                for c in tree.get_children():
++                    tree.delete(c)
++                if tuple(tree["columns"]) != tuple(col_letters):
++                    tree["columns"] = col_letters
++                    for let in col_letters:
++                        tree.heading(let, text=f"{let} 列")
++                        tree.column(let, width=95, anchor="center")
++                for row_display in display:
++                    tree.insert("", "end", values=row_display)
++        except Exception as e:
++            self.log(f"[预览] 渲染失败：{e}")
+ 
+     def on_col_dropdown_changed(self, event):
+@@ -2078,5 +2410,5 @@
+                 if any(item.get("path") == f for item in self.price_db_list):
+                     continue
+-                _, _, _, auto_c, auto_p = fast_inspect_and_detect_excel(f, max_rows=25)
++                _, _, _, auto_c, auto_p = cached_fast_inspect(f, max_rows=25)
+                 self.price_db_list.append({
+                     "path": f,
+@@ -2158,7 +2490,7 @@
+         user_selected_sheets = self.get_selected_sheet_names()
+ 
+-        self.root.after(0, lambda: self.btn_run.config(
++        self._post(lambda: self.btn_run.config(
+             state="disabled", bg="#94A3B8", text="正在处理中..."))
+-        self.root.after(0, lambda: self.label_status.config(
++        self._post(lambda: self.label_status.config(
+             text="正在加载各订单价格参考库并折算汇率..."))
+         self.log(f"[参数] 汇率 USD/CNY={usd_rate}")
+@@ -2176,5 +2508,5 @@
+ 
+         total = len(self.selected_files)
+-        self.root.after(0, lambda: self.progress.config(maximum=total, value=0))
++        self._post(lambda: self.progress.config(maximum=total, value=0))
+ 
+         success_list = []
+@@ -2183,5 +2515,5 @@
+         for idx, file_path in enumerate(self.selected_files, 1):
+             file_name = os.path.basename(file_path)
+-            self.root.after(0, self._update_ui_progress, idx, total, file_name)
++            self._post(self._update_ui_progress, idx, total, file_name)
+             self.log(f"[{idx}/{total}] 处理：{file_name}")
+             sheet_col_map = {}
+@@ -2210,6 +2542,6 @@
+                 self.log(traceback.format_exc())
+ 
+-        self.root.after(0, self._on_finish, success_list, error_list,
+-                        output_dir, multi_dbs, user_selected_sheets, usd_rate)
++        self._post(self._on_finish, success_list, error_list,
++                   output_dir, multi_dbs, user_selected_sheets, usd_rate)
+ 
+     def _update_ui_progress(self, idx, total, file_name):

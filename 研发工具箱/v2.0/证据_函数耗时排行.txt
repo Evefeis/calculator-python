@@ -1,0 +1,21 @@
+源码=研发工具箱v2.0.py key=bom  总耗时 1876 ms
+让出点位置(ms)：0, 1169, 1312, 1326, 1383, 1400, 1762, 1868
+
+--- 函数耗时排行榜（累计 ms）---
+  load_tool_namespace      1135.4 ms  x1
+  unify_bottom_dock         141.7 ms  x2
+  align_tool_boxes           41.8 ms  x2
+  precompile_tool            29.4 ms  x3
+  round_tool_cards           25.2 ms  x2
+  unify_widget_tree          17.4 ms  x1
+  unify_tool_buttons         10.7 ms  x1
+  unify_badges                9.4 ms  x1
+  strip_tool_bars             8.1 ms  x1
+  fit_tool_buttons            3.9 ms  x2
+  align_btn_columns           2.6 ms  x1
+  pin_tool_scroll             2.1 ms  x1
+  unify_primary_buttons       1.3 ms  x1
+  badge_headings              1.2 ms  x1
+  inject_clear_pos            1.1 ms  x1
+  embedded_source             1.1 ms  x6
+  小计                       1438.5 ms   （未计入的 = 437 ms）

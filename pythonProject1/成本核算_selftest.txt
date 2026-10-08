@@ -1,0 +1,31 @@
+成本核算 v1.1.7 自检
+======================================================================
+时间            : 2026-09-22 17:22:51
+Python          : 3.12.2  (64 位)
+sys.executable  : D:\calculator_python\pythonProject1\.venv\Scripts\python.exe
+是否冻结        : False
+sys._MEIPASS    : (无)
+BASE_DIR        : D:\calculator_python\pythonProject1          ← 程序目录（配置写这里）
+RESOURCE_DIR    : (无，源码运行)   ← 打包资源目录
+CONFIG_FILE     : D:\calculator_python\pythonProject1\cleaner_config.json
+工作目录 cwd    : D:\calculator_python
+程序目录可写    : 是
+openpyxl        : 3.1.5
+
+品类字典查找：
+   1. [找不到] D:\calculator_python\pythonProject1\品类-采购员划分.xlsx
+   2. [✔ 已找到] D:\工作\成本核算-脚本版\_品类映射\品类-采购员划分.xlsx
+   3. [✔ 已找到] C:\Users\LENOVO\Desktop\品类-采购员划分.xlsx
+   4. [找不到] D:\calculator_python\pythonProject1\_品类映射\品类-采购员划分.xlsx
+→ 命中：D:\工作\成本核算-脚本版\_品类映射\品类-采购员划分.xlsx
+→ 三级编码条数：473（正常，约 470+）
+
+功能性冒烟（在冻结环境里真跑一遍总览生成）：
+    容量 = 10048.0（期望 10048.0）✔
+    总计 = 70.0（期望 70.0）✔
+    分类明细 2 条 / 一级 2 个；字典条数 473✔
+    样例已落盘：D:\calculator_python\pythonProject1\成本核算_selftest_总览.xlsx
+    → 读写 xlsx / 查字典 / 容量计算 / 汇总 全部正常
+
+自检结论        : 全部正常 ✔
+自检结束
