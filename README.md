@@ -6,7 +6,12 @@ Windows 桌面工具集，用于 BOM（物料清单）成本核算：从价格�
 > 版本迭代史与里程碑详解见 **[`release/RELEASE_NOTES.md`](release/RELEASE_NOTES.md)**
 >
 > **📦 成品 exe 下载**：<https://github.com/Evefeis/calculator-python/releases>
-> （5 个里程碑版本，含当前推荐的 `成本核算v2.9.1.exe`）
+>
+> 成本核算有**两条线**：
+> · **线 A（标准 BOM 专线）**：`v1.1.7` 分析能力起点 → `v1.1.8` 新增 USD 折算
+> · **线 B（综合工作台线）**：`v2.8.6` → `v2.9.1` 两套能力首次合一
+>
+> 另有 5 个工具箱版本（v1.4 / v1.9 / v2.3.5 / v2.3.6）。
 
 ---
 

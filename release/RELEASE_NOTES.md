@@ -190,44 +190,6 @@
 
 ---
 
-## 📦 成品 exe（GitHub Releases）
-
-exe **不进 git**（758 MB），通过 GitHub Releases 分发：
-
-<https://github.com/Evefeis/calculator-python/releases>
-
-| Tag | 产物 | 大小 | 状态 |
-|---|---|---:|---|
-| [`v2.9.1`](notes/v2.9.1.md) | `成本核算v2.9.1.exe` | 19.1 MB | **正式** |
-| [`v2.3.6-toolbox`](notes/v2.3.6-toolbox.md) | `研发工具箱 v2.3.6.exe`（内嵌 v2.9.1） | 41.0 MB | **正式** |
-| [`v2.3.5-toolbox`](notes/v2.3.5-toolbox.md) | `研发工具箱 v2.3.5.exe`（内嵌 v2.8.5） | 40.9 MB | 预发布 |
-| [`v1.9-toolbox`](notes/v1.9-toolbox.md) | `研发工具箱 v1.9.exe` | 40.9 MB | 预发布 |
-
-标「预发布」是因为内嵌的成本核算版本已过时（v2.8.x 及更早，无品类归类与总览报表），
-保留仅为回溯需要，日常请用正式版。
-
-**其余 14 个 exe**（工具箱 v1.5~v2.1、v2.3.5 的 v2.8.2/v2.8.3 变体、早期原型、
-相邻产品工作台）未建 Release，按需从归档目录 `研发工具箱/vX.Y.Z/` 或
-`BOM成本核算/_*/` 取用。各文件 MD5 互不相同，无重复可去。
-
-### 新增版本时的发布流程
-
-```bash
-# 1. 在 release/notes/ 写该版本的说明（沿用现有格式）
-# 2. 打包 exe 到对应归档目录
-# 3. 在 upload_releases.sh 的 MILESTONES 加一行：
-#    "vX.Y.Z|release/notes/vX.Y.Z.md|归档路径/exe名.exe|显示名|false"
-# 4. 运行：
-export GITHUB_TOKEN=ghp_你的token
-bash release/upload_releases.sh
-```
-
-脚本会自动建 tag（指向当前 HEAD）、创建 Release、传附件。
-`pre_release` 位置填 `true` 表示标记为预发布。
-
-> **凭据说明**：SSH 密钥只能做 git 推送，**上传附件必须用 Personal Access Token**
-> （<https://github.com/settings/tokens/new>，勾 `write:packages`；仓库为 private 时需 `repo`）。
-
 ---
 
 ## 📦 成品 exe（GitHub Releases）
@@ -236,42 +198,68 @@ exe **不进 git**（758 MB），通过 GitHub Releases 分发：
 
 <https://github.com/Evefeis/calculator-python/releases>
 
-| Tag | 附件名（实际） | 对应本地文件 | 大小 | 状态 |
-|---|---|---|---:|---|
-| [`v2.9.1`](notes/v2.9.1.md) | `BOM-Cost-Calculator-v2.9.1.exe` | `成本核算v2.9.1.exe` | 18.2 MB | **正式** |
-| [`v2.3.6-toolbox`](notes/v2.3.6-toolbox.md) | `RD-Toolbox-v2.3.6.exe` | `研发工具箱 v2.3.6.exe`（内嵌 v2.9.1） | 39.1 MB | **正式** |
-| [`v2.3.5-toolbox`](notes/v2.3.5-toolbox.md) | `RD-Toolbox-v2.3.5.exe` | `研发工具箱 v2.3.5.exe`（内嵌 v2.8.5） | 39.0 MB | 预发布 |
-| [`v1.9-toolbox`](notes/v1.9-toolbox.md) | `RD-Toolbox-v1.9.exe` | `研发工具箱 v1.9.exe` | 39.0 MB | 预发布 |
-| [`v1.4-toolbox`](notes/v1.4-toolbox.md) | `RD-Toolbox-v1.4.exe` | `研发工具箱 v1.4.exe` | 38.9 MB | 预发布 |
+### 线 A：标准 BOM 专线（v1.1.7 → v1.1.8）
 
-> **附件名为何是英文**：GitHub 会**静默拒绝**非 ASCII 的附件名（PATCH 返回 200，
-> 但 `name` 仍是旧值），所以用英文名。Release 说明里已写明对应的本地中文文件名。
+| Tag | 附件 | 大小 | 状态 | 说明 |
+|---|---|---:|---|---|
+| [`v1.1.8`](notes/v1.1.8-lineA.md) | `BOM-Cost-Calculator-v1.1.8.exe` | 17.7 MB | **正式** | 线 A 最新。**新增 USD 折算**（×1.3） |
+| [`v1.1.7`](notes/v1.1.7-lineA.md) | `BOM-Cost-Calculator-v1.1.7.exe` | 17.7 MB | **正式** | 线 A 分析能力起点：品类归类 / 总览活公式 / 容量与单 WH 成本 |
+
+线 A 专注**标准 BOM 分析报表**。v1.1.7 把品类归类、总览汇总、容量指标首次装齐；
+v1.1.8 在其上加入 **USD 折算**（币种为 USD 的行，含税单价与价税合计 ×1.3）。
+
+### 线 B：综合工作台线（v2.8.6 → v2.9.1）
+
+| Tag | 附件 | 大小 | 状态 | 说明 |
+|---|---|---:|---|---|
+| [`v2.9.1`](notes/v2.9.1.md) | `BOM-Cost-Calculator-v2.9.1.exe` | 18.2 MB | **正式** | 线 B 最新。**两套能力首次合一** |
+| `v2.3.6-toolbox` | `RD-Toolbox-v2.3.6.exe` | 39.1 MB | **正式** | 工具箱，内嵌 v2.9.1 |
+| `v2.3.5-toolbox` | `RD-Toolbox-v2.3.5.exe` | 39.0 MB | 预发布 | 工具箱，内嵌 v2.8.5 |
+| `v1.9-toolbox` | `RD-Toolbox-v1.9.exe` | 39.0 MB | 预发布 | 工具箱首次内联源码 |
+| `v1.4-toolbox` | `RD-Toolbox-v1.4.exe` | 38.9 MB | 预发布 | 工具箱起点 |
+
+线 B 从 v2.8.6 起是**综合工作台**：手工 BOM 自动展平、多 Sheet、价格库多选、
+拖放、运行日志。
+
+### 两条线的关系
+
+```
+线 A（标准 BOM 专线）                线 B（综合工作台线）
+v1.1 → v1.1.7（分析报表成型）        v2.8.6 → v2.8.7 → v2.9.0
+        │                                      │
+        │ ← v2.8.7 反向移植「保留单价/最低价」 │
+        │                                      ↓
+        └──────────── 合并 ─────────→ v2.9.1（全齐）
+```
+
+- 线 A 独有：品类归类、总览活公式、容量与单 WH 成本（v1.1.7 起）
+- 线 B 独有：手工 BOM 自动展平（v2.9.0 起）
+- **v2.9.1 是两条线的合流点**，13 项能力全齐
+- 线 A 仍在独立演进（v1.1.8 加了 USD 折算）
+
+### 其余 exe 未建 Release
+
+工具箱 v1.5~v2.1、v2.3.5 的 v2.8.2/v2.8.3 变体、早期原型、相邻产品工作台，
+按需从 `研发工具箱/vX.Y.Z/` 或 `BOM成本核算/_*/` 取用。各文件 MD5 互不相同，无重复可去。
+
+> **附件名为何是英文**：GitHub 会**静默拒绝**非 ASCII 的附件名
+> （PATCH 返回 200、无报错，但 `name` 不变），故用英文名。
+> 各 Release 说明里写明了对应的本地中文文件路径。
 >
-> **本仓库是 private**：未登录时点下载链接会 404，这是 GitHub 私有仓库的正常行为。
-> 同事需先登录 GitHub 账号（或用 API 端点 + token 取）。
-> 已验证：下载文件的 MD5 与本地一致（`f815b8bd...`，19,080,121 字节），传输无损。
-
-标「预发布」是因为内嵌的成本核算版本已过时（v2.8.x 及更早，无品类归类与总览报表），
-保留仅为回溯需要，日常请用正式版。
-
-**其余 14 个 exe**（工具箱 v1.5~v2.1、v2.3.5 的 v2.8.2/v2.8.3 变体、早期原型、
-相邻产品工作台）未建 Release，按需从归档目录 `研发工具箱/vX.Y.Z/` 或
-`BOM成本核算/_*/` 取用。各文件 MD5 互不相同，无重复可去。
+> **本仓库是 private**：未登录时下载链接会 404，属正常现象。
+> 已验证 4 个成本核算 exe 下载 MD5 与本地一致，传输无损。
 
 ### 新增版本时的发布流程
 
 ```bash
 # 1. 在 release/notes/ 写该版本的说明（沿用现有格式）
-# 2. 打包 exe 到对应归档目录
-# 3. 在 upload_releases.sh 的 MILESTONES 加一行：
-#    "vX.Y.Z|release/notes/vX.Y.Z.md|归档路径/exe名.exe|显示名|false"
+# 2. 打包 exe
+# 3. 在 upload_assets.py 的 ASSETS 加一行：
+#    ("vX.Y.Z", r"本地exe路径", "上传名.exe")
 # 4. 运行：
 export GITHUB_TOKEN=ghp_你的token
-bash release/upload_releases.sh
+python release/upload_assets.py
 ```
 
-脚本会自动建 tag（指向当前 HEAD）、创建 Release、传附件。
-`pre_release` 位置填 `true` 表示标记为预发布。
-
 > **凭据说明**：SSH 密钥只能做 git 推送，**上传附件必须用 Personal Access Token**
-> （<https://github.com/settings/tokens/new>，勾 `write:packages`；仓库为 private 时需 `repo`）。
+> （<https://github.com/settings/tokens/new>，勾 `repo`）。

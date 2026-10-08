@@ -21,21 +21,30 @@ API = "https://api.github.com"
 
 # (tag, exe 相对路径, 上传后的文件名)
 ASSETS = [
+    # ---- 线 A：标准 BOM 专线（v1.1.7 起）----
+    ("v1.1.8",
+     r"pythonProject1\dist\成本核算v1.1.8.exe",
+     "BOM-Cost-Calculator-v1.1.8.exe"),
+    ("v1.1.7",
+     r"pythonProject1\dist\成本核算v1.1.7.exe",
+     "BOM-Cost-Calculator-v1.1.7.exe"),
+
+    # ---- 线 B：综合工作台线（v2.8.6 起）----
     ("v2.9.1",
      r"BOM成本核算\v2.9.1\成本核算v2.9.1.exe",
-     "成本核算v2.9.1.exe"),
+     "BOM-Cost-Calculator-v2.9.1.exe"),
     ("v2.3.6-toolbox",
      r"研发工具箱\v2.3.6\研发工具箱 v2.3.6.exe",
-     "研发工具箱 v2.3.6.exe"),
+     "RD-Toolbox-v2.3.6.exe"),
     ("v2.3.5-toolbox",
      r"研发工具箱\v2.3.5\v2.8.3\研发工具箱.exe",
-     "研发工具箱 v2.3.5.exe"),
+     "RD-Toolbox-v2.3.5.exe"),
     ("v1.9-toolbox",
      r"研发工具箱\v1.9\研发工具箱 v1.9.exe",
-     "研发工具箱 v1.9.exe"),
+     "RD-Toolbox-v1.9.exe"),
     ("v1.4-toolbox",
      r"研发工具箱\v1.4\研发工具箱 v1.4.exe",
-     "研发工具箱 v1.4.exe"),
+     "RD-Toolbox-v1.4.exe"),
 ]
 
 
