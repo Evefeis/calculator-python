@@ -187,3 +187,44 @@
 | 品类字典 | 无 | `--add-data` 打进包 —— 源码第 6 条找 `RESOURCE_DIR`，是「换电脑零配置可用」的兜底副本 |
 
 体积 22.3 MB → 18.2 MB：`excludes` 排掉 pandas / numpy / scipy / matplotlib（本工具只用 openpyxl + PIL）。
+
+---
+
+## 📦 成品 exe（GitHub Releases）
+
+exe **不进 git**（758 MB），通过 GitHub Releases 分发：
+
+<https://github.com/Evefeis/calculator-python/releases>
+
+| Tag | 产物 | 大小 | 状态 |
+|---|---|---:|---|
+| [`v2.9.1`](notes/v2.9.1.md) | `成本核算v2.9.1.exe` | 19.1 MB | **正式** |
+| [`v2.3.6-toolbox`](notes/v2.3.6-toolbox.md) | `研发工具箱 v2.3.6.exe`（内嵌 v2.9.1） | 41.0 MB | **正式** |
+| [`v2.3.5-toolbox`](notes/v2.3.5-toolbox.md) | `研发工具箱 v2.3.5.exe`（内嵌 v2.8.5） | 40.9 MB | 预发布 |
+| [`v1.9-toolbox`](notes/v1.9-toolbox.md) | `研发工具箱 v1.9.exe` | 40.9 MB | 预发布 |
+| [`v1.4-toolbox`](notes/v1.4-toolbox.md) | `研发工具箱 v1.4.exe` | 40.8 MB | 预发布 |
+
+标「预发布」是因为内嵌的成本核算版本已过时（v2.8.x 及更早，无品类归类与总览报表），
+保留仅为回溯需要，日常请用正式版。
+
+**其余 14 个 exe**（工具箱 v1.5~v2.1、v2.3.5 的 v2.8.2/v2.8.3 变体、早期原型、
+相邻产品工作台）未建 Release，按需从归档目录 `研发工具箱/vX.Y.Z/` 或
+`BOM成本核算/_*/` 取用。各文件 MD5 互不相同，无重复可去。
+
+### 新增版本时的发布流程
+
+```bash
+# 1. 在 release/notes/ 写该版本的说明（沿用现有格式）
+# 2. 打包 exe 到对应归档目录
+# 3. 在 upload_releases.sh 的 MILESTONES 加一行：
+#    "vX.Y.Z|release/notes/vX.Y.Z.md|归档路径/exe名.exe|显示名|false"
+# 4. 运行：
+export GITHUB_TOKEN=ghp_你的token
+bash release/upload_releases.sh
+```
+
+脚本会自动建 tag（指向当前 HEAD）、创建 Release、传附件。
+`pre_release` 位置填 `true` 表示标记为预发布。
+
+> **凭据说明**：SSH 密钥只能做 git 推送，**上传附件必须用 Personal Access Token**
+> （<https://github.com/settings/tokens/new>，勾 `write:packages`；仓库为 private 时需 `repo`）。
