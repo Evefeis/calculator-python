@@ -1,0 +1,52 @@
+#!/bin/sh
+# ============================================================
+# post-commit：提交后自动推送到 GitHub
+# 仓库：calculator_python  （远程 git@github.com:Evefeis/calculator-python.git）
+# ============================================================
+# 为什么要有它：版本迭代频繁，「改完忘了 push」老是发生。
+# 装上之后只要一提交就自动上传，不用再单独跑一次推送命令。
+#
+# 三条设计原则：
+#   1. 永不阻断提交 —— 推送失败（断网 / SSH 没起来 / 远程有新提交）只写日志，
+#      本脚本退出码恒为 0，提交本身照样成功；
+#   2. 不留后患 —— SSH 连接超时压到 15 秒，避免网络卡住时把 commit 一起拖死；
+#   3. 可临时关掉 —— 设 NO_AUTO_PUSH=1 再提交就跳过：
+#          NO_AUTO_PUSH=1 git commit -m "临时提交，先不推"
+#
+# 日志：<git 目录>/auto_push.log（只保留最近 200 行）
+# 启用方式（本仓库已启用）：
+#     git config core.hooksPath _git-hooks
+# 关掉：
+#     git config --unset core.hooksPath
+#
+# 注意：本文件必须保持 LF 换行。用编辑器改完请确认没被转成 CRLF。
+# ============================================================
+
+# 显式跳过
+[ "$NO_AUTO_PUSH" = "1" ] && exit 0
+
+GIT_DIR_ABS=$(git rev-parse --absolute-git-dir 2>/dev/null || git rev-parse --git-dir 2>/dev/null)
+LOG="$GIT_DIR_ABS/auto_push.log"
+BRANCH=$(git symbolic-ref --short HEAD 2>/dev/null)
+
+# 连接阶段最多等 15 秒；BatchMode=yes 保证不会跳出来要密码卡住
+GIT_SSH_COMMAND="ssh -o ConnectTimeout=15 -o BatchMode=yes"
+export GIT_SSH_COMMAND
+
+if [ -z "$BRANCH" ]; then
+  echo "===== $(date '+%Y-%m-%d %H:%M:%S') 跳过自动推送：当前不在分支上（detached HEAD）=====" >> "$LOG"
+  exit 0
+fi
+
+{
+  echo "===== $(date '+%Y-%m-%d %H:%M:%S') 自动推送开始（分支 $BRANCH，commit $(git rev-parse --short HEAD)）====="
+  git push origin "HEAD:$BRANCH" --follow-tags
+  echo "退出码 $?"
+} >> "$LOG" 2>&1
+
+# 日志只留最近 200 行，别让它无限长大
+if [ -f "$LOG" ]; then
+  tail -n 200 "$LOG" > "$LOG.tmp" 2>/dev/null && mv "$LOG.tmp" "$LOG" 2>/dev/null
+fi
+
+exit 0

@@ -151,6 +151,40 @@ git push
 
 ---
 
+## 四·五、提交后自动上传（已装好）
+
+**以后不用再单独跑推送命令** —— 只要 `git commit` 成功，钩子会自动 `git push`。
+
+| 项 | 说明 |
+|---|---|
+| 钩子文件 | `_git-hooks/post-commit`（**放在仓库里**，跟着版本管理走） |
+| 为什么不用 `.git/hooks/` | 那个目录**不进版本库**，换台电脑 clone 下来就没了 |
+| 启用命令 | `git config core.hooksPath _git-hooks`（本机已设，每台电脑做一次） |
+| 日志 | `.git/auto_push.log`（只留最近 200 行） |
+
+**两条保险**（避免「自动」变成负担）：
+
+* 推送失败**绝不阻断提交** —— 断网 / SSH 没起来 / 远程有新提交，都只写日志，
+  本地提交照样成功，回头 `git push origin main --follow-tags` 补推即可；
+* SSH 连接超时压到 15 秒（`GIT_SSH_COMMAND` 里的 `ConnectTimeout=15`），
+  避免网络卡住时把 `git commit` 一起拖死。
+
+**临时不想推**：
+
+```bash
+NO_AUTO_PUSH=1 git commit -m "先本地提交，等下再推"
+```
+
+**不想用它了**：
+
+```bash
+git config --unset core.hooksPath     # 恢复默认（.git/hooks/）
+```
+
+细节见 `_git-hooks/README.md`。
+
+---
+
 ## 五、什么时候该用 Git，什么时候仍用复制副本
 
 之前的工作方式是「复制一份新版本文件」，那个习惯可以保留，但要分清场景：
