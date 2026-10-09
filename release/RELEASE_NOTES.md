@@ -295,13 +295,19 @@ v1.1 → v1.1.7（分析报表成型）        v2.8.6 → v2.8.7 → v2.9.0
 
 ```bash
 # 1. 在 release/notes/ 写该版本的说明（沿用现有格式）
-# 2. 打包 exe
-# 3. 在 upload_assets.py 的 ASSETS 加一行：
-#    ("vX.Y.Z", r"本地exe路径", "上传名.exe")
-# 4. 运行：
+# 2. 打包 exe，把 tag 推到 GitHub
+# 3. 在 release/publish_release.py 的 MILESTONES 加一行：
+#    "vX.Y.Z": ("release/notes/xxx.md", r"本地exe路径", "上传名.exe", False)
+# 4. 只发这一个版本（推荐，幂等：已存在则复用 Release、同名附件先删再传）：
 export GITHUB_TOKEN=ghp_你的token
+python release/publish_release.py vX.Y.Z
+
+# 或者全量重扫（upload_assets.py 只上传、要求 Release 已存在）：
 python release/upload_assets.py
 ```
+
+> `upload_releases.sh` 会遍历**全部**里程碑逐一建 Release，已存在的会报 422；
+> 只补发某几个版本时用 **`publish_release.py <tag> [tag ...]`** 更干净。
 
 > **凭据说明**：SSH 密钥只能做 git 推送，**上传附件必须用 Personal Access Token**
 > （<https://github.com/settings/tokens/new>，勾 `repo`）。
