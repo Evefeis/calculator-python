@@ -30,9 +30,15 @@ ASSETS = [
      "BOM-Cost-Calculator-v1.1.7.exe"),
 
     # ---- 线 B：综合工作台线（v2.8.6 起）----
+    ("v2.9.2",
+     r"BOM成本核算\v2.9.2\成本核算v2.9.2.exe",
+     "BOM-Cost-Calculator-v2.9.2.exe"),
     ("v2.9.1",
      r"BOM成本核算\v2.9.1\成本核算v2.9.1.exe",
      "BOM-Cost-Calculator-v2.9.1.exe"),
+    ("v2.3.7-toolbox",
+     r"研发工具箱\v2.3.7\研发工具箱 v2.3.7.exe",
+     "RD-Toolbox-v2.3.7.exe"),
     ("v2.3.6-toolbox",
      r"研发工具箱\v2.3.6\研发工具箱 v2.3.6.exe",
      "RD-Toolbox-v2.3.6.exe"),

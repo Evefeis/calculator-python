@@ -20,7 +20,9 @@ MILESTONES=(
   "v1.9-toolbox|release/notes/v1.9-toolbox.md|研发工具箱/v1.9/研发工具箱 v1.9.exe|研发工具箱 v1.9.exe|true"
   "v2.3.5-toolbox|release/notes/v2.3.5-toolbox.md|研发工具箱/v2.3.5/v2.8.3/研发工具箱.exe|研发工具箱 v2.3.5.exe|true"
   "v2.3.6-toolbox|release/notes/v2.3.6-toolbox.md|研发工具箱/v2.3.6/研发工具箱 v2.3.6.exe|研发工具箱 v2.3.6.exe|false"
+  "v2.3.7-toolbox|release/notes/v2.3.7-toolbox.md|研发工具箱/v2.3.7/研发工具箱 v2.3.7.exe|研发工具箱 v2.3.7.exe|false"
   "v2.9.1|release/notes/v2.9.1.md|BOM成本核算/v2.9.1/成本核算v2.9.1.exe|成本核算v2.9.1.exe|false"
+  "v2.9.2|release/notes/v2.9.2.md|BOM成本核算/v2.9.2/成本核算v2.9.2.exe|成本核算v2.9.2.exe|false"
 )
 
 if [ -z "${GITHUB_TOKEN:-}" ]; then
