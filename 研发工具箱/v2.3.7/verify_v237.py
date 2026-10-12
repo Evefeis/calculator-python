@@ -161,7 +161,49 @@ check('main 入口 withdraw 早于 ToolBoxApp(root)',
 check('__init__ 里 _reveal 排在 _build_all 之后',
       0 < tb_lf.find("self._build_all('home')") < tb_lf.find('self._reveal()'))
 
-# ---- 6. 汇总
+# ---- 6. 供应商多选下拉：必须是「页内展开」，不许退回独立小窗（v2.3.7 修正）
+print('\n── 6. 供应商多选下拉（v2.3.7 改页内展开 + 修滚轮）──')
+check('不再创建独立窗口 tk.Toplevel(self.parent)',
+      'tk.Toplevel(self.parent)' not in tb_lf)
+check('不再对面板调 overrideredirect(True)',
+      'pop.overrideredirect' not in tb_lf)
+check('不再对面板调 -topmost',
+      "attributes('-topmost', True)" not in tb_lf)
+check('面板挂在 panel_parent 上（作为卡片内第二行）',
+      'panel_parent=self.sup_box' in tb_lf and 'self.panel_parent' in tb_lf)
+check('给面板内所有控件递归挂滚轮',
+      'def _bind_wheel_all(self)' in tb_lf and 'stack.extend(w.winfo_children())' in tb_lf)
+check("滚轮处理返回 'break'（不穿透）",
+      tb_lf.count("        return 'break'\n") >= 1
+      and '_on_wheel' in tb_lf)
+check('展开高度按窗口实测夹取（90~260）',
+      'LIST_MIN_H = 90' in tb_lf and 'LIST_MAX_H = 260' in tb_lf
+      and 'BOTTOM_RESERVE' in tb_lf)
+check('复选框底色跟主题走（selectcolor=C_CARD）',
+      'selectcolor=C_CARD' in tb_lf and "selectcolor='#FFFFFF'" not in tb_lf)
+check('旧接口名保留（_open_popup / _close_popup 别名）',
+      '_open_popup = _open_panel' in tb_lf and '_close_popup = _close_panel' in tb_lf)
+check('下拉边框不用额外黑框（黑框是给导出表的，不是下拉）',
+      'C_DDBORDER' not in tb_lf
+      and 'highlightbackground=C_BORDER' in tb_lf)
+
+# ---- 6b. 研发订单导出表：黑色边框 + 表尾「交期」列（v2.3.7 追加）
+print('\n── 6b. 研发订单导出表（黑色边框 + 表尾「交期」列）──')
+label_po, b64_po = embed['po']
+embed_po = zlib.decompress(base64.b64decode(b64_po))
+po_lf = embed_po.decode('utf-8', 'replace')
+DISK_PO = os.path.join(HERE, '工具源码', 'everyweek_RD_PO.py')
+check('po 标签仍是 everyweek_RD_PO.py', label_po == 'everyweek_RD_PO.py', label_po)
+check('内嵌 po 与磁盘工具源码归一化后一致',
+      to_lf(embed_po) == to_lf(read_bytes(DISK_PO)))
+check('merge 导出表用黑色边框（po: format_worksheet）',
+      'border_color = "FF000000"' in po_lf
+      and 'color="D1D5DB"' not in po_lf and 'color="000000"' not in po_lf)
+check('clean_table 表尾追加空白「交期」列', 'df["交期"] = ""' in po_lf)
+check('拆分导出表也用黑色边框（外壳: export_by_supplier）',
+      "thin = Side(style='thin', color='FF000000')" in tb_lf)
+
+# ---- 7. 汇总
 print('\n' + '=' * 78)
 n_pass = sum(1 for _, ok, _ in results if ok)
 n_fail = len(results) - n_pass
@@ -173,7 +215,7 @@ if n_fail:
             print('   - %s  %s' % (lab, det))
 print('=' * 78)
 print('')
-print('结论：%s' % ('★ 通过 —— 内嵌 cost 已换成 v2.9.2（USD 折算在内），'
-                     '与磁盘源码在归一化口径下逐字符一致。'
+print('结论：%s' % ('★ 通过 —— 内嵌 cost = v2.9.2（含 USD 折算）、内嵌 po 含「黑框 + 交期」改版，'
+                     '两者与磁盘源码在归一化口径下均逐字符一致。'
                      if not n_fail else '存在失败项，见上。'))
 sys.exit(0 if not n_fail else 1)

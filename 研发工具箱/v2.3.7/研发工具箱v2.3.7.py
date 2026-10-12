@@ -11,7 +11,8 @@
 【v1.9 起：三个工具的源码已内联在本文件里（这是你要的「一个文件」）】
     源码以 zlib+base64 压缩存放在文末的 _EMBED_SRC 里，运行时解压后 exec，
     exe 走到哪都不用再带「工具源码」目录里的 .py，也不会去磁盘上找旧版本。
-    三个原始 .py 文件本身一个字都没改，仍然留在「工具源码」目录里做备份对照。
+    「工具源码」目录里的三个 .py 就是内嵌源码的**来源**，除换行风格外与之逐字一致
+    （磁盘 CRLF / 内嵌 LF），可互相核对；改了来源必须重新内嵌（见 patch_*.py）。
     ⚠ 代价：改上面的原始 .py 不再自动同步到这里。要「改脚本就跟着变」，
       在「设置 → 优先读取外部脚本」打开即可（默认关闭=用内联版本）。
 
@@ -41,13 +42,33 @@
 
 【v2.3.1 新增（研发订单清洗页）】
     · ★ 按供应商拆分导出：清洗完成后列出所有出现过的供应商（多选下拉筛选器，
-      点击展开、带搜索、全选 / 清空 / 确定），勾选后一键导出每个供应商一张
+      点击后在卡片内展开、带搜索、全选 / 清空 / 确定），勾选后一键导出每个供应商一张
       sheet 的 Excel。
     · sheet 命名：<供应商缩写>研发订单<短日期>，例：旭翊克研发订单9.18。
       · 缩写自动提取（去地域前缀 / 公司后缀 / 行业通用词）；
       · 同目录 supplier_shortnames.json 可手动指定（全名或子串皆可匹配）。
     · sheet 内按账套顺序（上海 → 仪征 → 仪征委外 → 合肥 → 合肥委外）拼接，
       账套之间空一行；某供应商在某账套无订单 → 该段直接跳过。
+
+【v2.3.7 修正（供应商多选下拉）】
+    · 原实现是「无边框独立小窗」（`Toplevel` + `overrideredirect(True)`），
+      看着像另一个程序；更麻烦的是面板里滚轮完全失灵 —— 成因见
+      `MultiSelectDropdown` 类注释（`<MouseWheel>` 只投递给指针正下方那个控件，
+      而每行是复选框，事件最终落到全局处理器后被 `return` 掉）。
+    · 改为**在同一张卡片里向下展开**（不再有独立窗口），并给面板内每个控件
+      递归挂滚轮 + `return 'break'`：鼠标停在列表上滚的就是列表本身，
+      也不会穿透到别处。撑开的高度从下方「运行日志」卡片里借。
+    · 展开高度按当前窗口实测剩余空间夹取（90 ~ 260 px），矮窗口下也不撑破页面。
+    · 外壳版本号不变（仍 v2.3.7）；本次只动外壳自身，内嵌工具源码一个字节都没改。
+【v2.3.7 追加（研发订单导出表：黑色边框 + 表尾「交期」列）】
+    · 导出表边框原来是浅灰 #D1D5DB（跟表头底色配套），打印和截图都偏淡 → 改**黑色**细线。
+      两条导出路径都改：合并总表的 format_worksheet()（在 po 源码里）、
+      按供应商拆分的 export_by_supplier()（在外壳里，不吃 format_worksheet）。
+    · 表尾补一列**空白**的「交期」：列由 everyweek_RD_PO.clean_table() 追加，所以
+      合并总表与按供应商拆分文件都会自动带上（拆分导出的列直接取清洗结果）。
+      留空是因为「要求交货日期 / 需求时间」是内部要求日期，不等于供应商给的实际交期。
+    · 改动落在内嵌的 po 源码里（工具源码/everyweek_RD_PO.py 同步改了并重新内嵌）。
+    · 同时回退上一版给「供应商多选下拉」加的黑色边框（黑框是指导出表，不是下拉）。
 
 【打包（PyInstaller）—— 在装有 openpyxl / pandas / pillow 的环境里执行】
     python 研发工具箱.py --make-spec     # 收集源码 + 生成 spec
@@ -2091,78 +2112,85 @@ _EMBED_SRC = {
       'IHYYQCBtSUD3F672z/556/JdMbxm42HFc/ExSLldEm9s/C9d5StXUDdha11ApXFEGoeNjRRV'
       'bzZb6cz/APhV+3E='),
     'po': ('everyweek_RD_PO.py',
-      'eNrVWm1z28YR/s5fgcLjDhjTsCTHTqMpPJPU9qc2k5mkk+koHAxEHElUIMABoFCKqo7kxJHl'
-      'l1AevyhNlNhuZFtxY8mKHcvW      i/1nBJD65L/Q3bsDcCRBxXbTD9FIFHB3+9zu3u7e3i'
-      '2tWt31Asn1cxZ7CsYsJyCeZPjwmCt7bi1pikcEYwWpbNnEtAzbrRSk      GvF9o0JG3YkY'
-      'pGF4juVUfEZvGgEJrBqJAeL3goSfJrEDIyasG44JM8Nv3WTEbp049ckJW/WDSZv4McY7tlVx'
-      'asQJCtK7rmcS      ryCddvHtfSMAXp3Tlm0XpA8sk3TBjAeWnaBUSKCXXHu85ug2Qbpc7o'
-      'AUrjfbV3cSCqn19efRzY1wu9m+fye8fD4XC6eCDoAk      flVk4Mj1iFyQSiBgxfUmtb/6'
-      'xPuI9YOaXHPcJpocA8v5XC5Xsg3fl9733IoHWvzIcky3MZyT4EeW5fbO1t5cs7V5N1z9Llp8'
-      '      3H7+Tbh5J/r2Vrj9tHVvEQbQgSYpS7puOVag64pP7DLqNcCZomsPokur4fLnrYUvdp'
-      '/cl/MMGX9wnOq5biBpsL7qh2NKvrdP      pTgK/czqrhC3RgJvUpHfHBqYGDw6IGeNAsGs'
-      'T41RADpt2D6sOv2XNRKWzrNGxwMCyjwcuPWa6wegzg+9cZKXpAPS7vNvo4uz      IHrY/L'
-      '61s7p363EuQcF1OwtCRl89ay1vpuAljxBHb4CY6TwNyym7OutqWGZQFYVnBNW+BFViVaqBQD'
-      'EBQ5VknsMS6CIvHTki      DSUjJoURVRgBmuoakaHTcqzUQ1MT04emJqfRXjrG28YosXU/'
-      'MIJxny3jn7FFScDAEMhEoMnh3Bfh8ly4PRPevcCsQVVVUGwZ      PEZT5PDZantnbe+bs3'
-      'tbl6H17XxBMpxS1fU0udG9ouKcat0ojSngBbYmTwBh3TAntKEB+jCpKYPHCtKxfDfTdW7qyD'
-      'BwHFv+      qOGJfLueBb6tycCE9SlwadiAbxOnElS1o38YoM4EBm4ScMCa5YC/dTMaz8OY'
-      '7GTtWLYm68Qrwaz7qnLg4L56K1c0+cBx+pOt      OT5HwhXoCbgaHIj1hM48XscIyV25NO'
-      '55NMwFLmghZkN05U8MG1iGEK0ofLB0hI3OS28ANNiaVWYN0glpQCLgfdJAtrZGZEAb      '
-      'J3IREOEpGYQAMHE6abZBlFynbFUUyiN+7KsCcXBZnoLppg9KyhSXYfrIFGV5Op8ZVLiOBK2V'
-      'bNdnSssKc6pJ/MBzJ5Eih8Oh      h5QCHfcxX+EUGfGQu39QNT2jwduQRq8bQRWNON0IVc'
-      'Mfw9iOLY4Bm6KSsMHjcXttY29mPrrww97STPvObPTkbPRoEbaXUxMl      YkfX53a3Hr/Y'
-      'Phc216KL87s7zT8Fnn3kg6pVDsLlr4Hwxfa8XEgwcZpgsk58bUSRKYJ0GoUBS5TfUCdsf0Ki'
-      '/+R8kRFxgUgw      7jmSbfmBkgoSa6XsejUj0FG3OrUEBT65dsAG6qZq+Y5BG8FHmelpsF'
-      'XhC+iXdsBO7Vl1Jc960rXgM8dmBTEu7TNR74AeuHqc      HSgJnkfqtlEiiowxSz4sJzPk'
-      'u7HBjMxAnSSGN63iUw0ctcoeTQMiKB1PQFf1QDpF/1muk8lhhzoM26Zs+YoZGxf0SJA5gNtJ'
-      '      ZlllOYQ/LPqL4UwqYw0cgILAiDwlYk0jcrR4G6WBbX1v8RF9WrohF6lWQQ9G3VLp4o'
-      'K+E40cf1MHUN3EDuBkBDCL+U6X5K2g      TP4ESHUbNpPude0wBrMcy0szGn10ko6EOQo0'
-      'WcMcSZN3n3wdnr8FfCOn2DHpa2/x+QMXXnFWzqrquOAtKvdR6omB4TEG0MPo      8MNp/q'
-      'dQNPzIx7YWTyw54JR91JzyT4VHCsi4LOL3WlNOUFEMDdrxqTJhhahR9ZhaAaaokAmNpSyp8x'
-      'HPcz1fk0suBjPulSBv      QEXu1O2IIjJ2QhNUkZd+L3X0/pHrJl/kK1JzPyFxijpKggak'
-      'EHRZAIInrwW0Q+iDJSbs2SjDIqZOmw59eVVCN+pwpMQMvZMI      QUvS7zQBuRhPlvKCNA'
-      'gjOIUDUga6ZWLGhF0qpLtkQklp8tIhaZA5qc3BqDCvhsXk5zA+2U9GleEoKZyo2i4nQYfy44'
-      'Up2cRw      9IDmtWxB4ElHa0o1L+/NzbUf3W+v/ju8dK1966LaOv84mpmV94kaKQwLE7tP'
-      'zkc/b8jFbjdnHg6//ebotW0xLIcbP0U3n0Be      KBdTm7az5t+6Fz6bDe9eDZevo0uEC+'
-      'faZ26nT7znV+QPIp7lKCMCizjZ9kzrPxfo0+otaMbTTDGfWJ0MwK+hWyobgv7vUqYM      '
-      '/DqCpSa0NBOtn9n7bGVvcaWvcCbsZPoYmWzAUVjC5T2z0v5sZxcOjldmWzevhs3LgBs+/0zu'
-      'UgOaArcwlhZyytbDrdbWDZj0      MKOWc5krK7LWK3YJ83ZwLEXkriA5Bo+mgpDR9X8Bp+'
-      'HCpdbdB/2F5FP/E+fuoNhnbrm9utxem20/evqP6OcL7bVr8JREdTxY      ZjPEjJbteOHl'
-      'r9RXYa0P7X5MttYf7m5ebq/fk3vZodivsTFzas+t4yhfrxl1AJpKeI4Xfhg8AVwzurTaWt8K'
-      'v6O22O2z8Bc2      N2iWIuo9eW/f/Ty6uY3vf3n/PWrMYHfzF1lacy88ezvcvBJde7A318'
-      'Sm9uqt3a0NgN7duZQ1W7Q009o6B0OU8Msb4ZPZPB0k      GlsWUbPZfv4gmrkbbj/Fzxs3'
-      '1PDsj+HZ9Wj156NKa/5ptHoec+71M5Bit66u7M1chXw6nwUFDtl+hPcskI/LxYKgMRYwsjT2'
-      '      EmK+lFgdnL4OdzxUZfH4Omvz/2aaR9rfFru/HR1P55JUR8dsGKJBd1onBoiRdG8osi'
-      'yvI+AVc0KwU5FS4T2aOENeiFsZB6hc      rnc/FjairqjaLwGG/fK73Z0r0fwP4fq18P4i'
-      'uHnq8G8r4fJc9HBF0OTu5iYEY6p+qsLdzeX2o7s8aOZzv5AA9SQJxZdms3kZ      5gmXHn'
-      'Swkr7wA+A+HPxyMvJrK6qvljIPjbDApaqecq3g5Ud8LmS5tF8lJKAHij6pVvrOrSDRt5COFZ'
-      'OTNyQTqJsO9I5Ujw9A      TjpzNs489IuyvOc6pPPID7nKGMVVGj6XpUoME/ZgvPwDSbDa'
-      'QCXVuu8BfetTog0OFKRR1zZ5jgHrgtepg6eH3j76Fl/sGM+y      8f5OqFso7IDIaU69c+'
-      'rU6aOASxyzpw2JqdI12Xdty+TQ4GvGKzCaxV1QtcCOaGkFQFiNJT1E26QcaFhdUWhZRpNxuJ'
-      'wgnRw8      eezku7JwYPbw0vyVKAK3/krjR90gcGsvTcKNueGrntvQTatGHN9yHX9ksKiy'
-      'K34Qe+h4YnI4Ck+bYFWe4VSIMlRA4poxoUMX      nluFq5heVE4uYg/kRHAEBjIL0zx49Z'
-      'Ua6B8etMGCxCfR0vmgDbox++Pd+Mi7WQwQuKGxntj0ssqLy0vxD3aoyToLq94xCvcC      '
-      'HIiMQqwe7MRIcLjJCZ7SZxyzecEDsscZcZUPBicVPyUtCmgy3iQTDxb5Ezi/W6WOpoZn1HV6'
-      'vdxVceq9GciSInGi1+UNneQl      Oeu+U2z4vYcMXFubODBdenmP1x2scgnNPdVM3J1HBo'
-      'ocKp9pENA3nLnU9JpQsnx6aYQBsldbMESHgwyWyvCKM6HKZ45kvPvj      NWUIJwEjU0pV'
-      'w8tLJ6TBobfY+XOQ8QbNyBvH74UD8hjxRKyXXvY6lcYJRB/lyhLcNNVnUaWVQdxY4dQOMEoM'
-      'dUh6swAc5wvS      8YF8sgfCoPhqWCwPdJYZ4swHVZoO676gYtbgjgf18UCPPXMkc2d82Y'
-      'uLOAtEZoiJuZiBh8ExSGGLbEdFfYtT8szxgBQurIXn      V5LaM6u+0r64aKSPGshhZxFb'
-      'iWvQ978Pl1ZYqYPlqqwqHW8zWONh6gEIUG9nUSK2Vnoxl/Qgr8QZrxEPD8MpQYFdrWpiKI6r'
-      '      MYDuYjEwqKqjhk+bUsrUwkSZ4iIThv3D0mBBZJYX4spcvvbaVti8PixNxdNNY4VVKD'
-      'PSqWimBOpnKW9v4hQTp+x0FEni4gVj      gV1x08IP1n2yhKH37pjE6LQeBRQpuSp05ER0'
-      'sTSCX8To8nu8tLCccZLriCYQ9SosD6MFjxR6OIOZX1JDCtYpShddBhhw0qPo      XHd0Ez'
-      't7g0aPxjuSbNC4B5uWTvWYqrwgiKyl7EPzmFXH3RxMsge0fx1qf30LosApjNTqweSrkgp3+Z'
-      'rw0u/msncDxMtvjCOo      k+6bcFG/maEbo1+KsL8EYsQaEZFpZQtSYiVFEtytjxtnu3C4'
-      '8VO4ejE6t8CilOjFsQtn4XVC9eDyyABxOHz6GH6jm9vhdjO8      eL397Eo4t8nKvUKUqB'
-      'p+HJexdGjT45uOddo8Ldujm/EGvm8LqmH7rh+XRLmSY8jhbL2winm6ROn3uCA4uA3+xSZFjp'
-      'oLreXN      +DIDgvn8DJaxqQD4jZvmAsS+8NyD1o93QFp2AYFfmlqaj66dY9H+xfasnN9v'
-      'mzMt3EI8+eTwx+HG7d2dpY+jtWZ4eYXdP7ON      g3115WP2L1z4km8kDAZz3zECML6SQs'
-      'KhaQL0pbtj9BzGNU0rbDxx6SpYQmOZlgvlg39TD9bUg/GJimMKu0lZnkqApkU2ae1d      '
-      'FqnonpXuP393IVkQmewCj48mFlDFIf4jD08GigCIB8KK5XR8oQzjdYOO7Mz+0+jUvc13VzSY'
-      'fWndnpcCFHM9MYjS9DowbM+V      OEaAGBCNSkYQ23RBYt+W02nZjq9OXwSs5LKQy6TriL'
-      'fpI4BStIx0n2V8wAkDYLuf31curriem4AkKWI2CFFj7dqL7Yvh2Yd7      i/eTHCnX19Vy'
-      'OQu/rIcT6jq99dJ1zB11nd97sUTyv9F9ZEQ='),
+      'eJzVWl9z20aSf+enwMHlK1ChaUlOnI3rmKrsxb6Xu63U7l6lrhQWCiJBEScQYAFQJMWnLcqO'
+      'LMmRTKksWbbjxFZWshUn+pfY1n/5u6w5IPnkr3DdMwNgSEJa25d7WJZNgZjp33T3dPf0TI9R'
+      'KtuOJ9luwmBP3qBhebojaS48JgqOXQpfBT28wZRUMEw9b2imPZCSSrrragN6vz0SgAxrjmVY'
+      'Ay6jz2ue7hklPQAIfqck/M7rpqcFhGXNysPI8K+cZ8R2WbfKoyNm2vVGTd0NMD4xjQGrpFte'
+      'Svq97eR1JyVdsfHXZ5oHvFpXDNNMSX8y8nobzJBnmCHKgO6pOdscKlmqqSNdInFGItvVxsJR'
+      'SCHV73/tP9ohh9XG+mMyfzMRCJcGHQBJ8FORgSPb0eWUlAMBB2xnNPOfru58ztpBTXZ+yNQz'
+      'cgAsJxOJRM7UXFf6zLEHHNDi54aVt4cvJST4yLLcODpoTlbr+0/Ixvf+0ovGy2/J/mP/u2Vy'
+      'uFd/ugQdaMe8XpBU1bAMT1UVVzcLqFcPR/IXt/zZDbLydX3uRm13XU4yZPxgv7Rj256UgflN'
+      '/3lQSXa2pSmOQr/jmgd0u6R7zqgiv9/bPdJzoVuO6wWCGV9p/QB0RTNdmHX6J64nTJ1j9A95'
+      'OijznGeXS7brgTr/7AzpSUk6I9VefufPjIPopPrX+tFGc/lFIkTBeZsAIf27x/WV/Qg85+i6'
+      'pQ6DmNE4w4ZVsFXWNGzkvaIoPCMonkhQ1I2BoidQjEBXJRznnAS6SErnz0u9YY9RoUcReoCm'
+      '2nrE6LQQKPW9qyNj710dHUN7aelvav26qbqe5g25bBr/Hd8oIRgYgj7iZWQyeYOsTJLDCnny'
+      'DbOGdDoNii2Ax2QUmRxvNI42m99ONA/m4e1HyZSkWbmi7WTk4fYZFcdMl7XcoAJeYGbkESAs'
+      'a/mRTG83fRjNKD0fpKQPku1Ml7mpI8PAcWD5/Zoj8m07Bvh2RgYmjK+AS80EfFO3Brxi5sLv'
+      'uqkzgYHndXDAkmGBv7UzGozDmGxl7YN4TZZ1JwejnqrK7rOn6q0wkJHPXKSfeM3xMUKuQE/A'
+      'VU93oCd05qEyRkjuyrkhx6FhzrNBCwEboit/qZnAMoRoReGdpfOsd1LqAmiwNaPAXkgfS92S'
+      'Dt4ndcdrq08GtCFdzgIiPIWdEAAGjgaNN4icbRWMAYXyiF+nqkDsXJCvwnBjZyXlKpdh7PxV'
+      'yvJYMjaocB0JWsuZtsuUFhfm0nnd9Rx7FCkS2B1a9Jyn4jrmKpwiJh5y9/eKeUcb5u+QRi1r'
+      'XhGNOFoI05o7iLEd31gaLIpKyAaPx43NnWZl2v/mx+aDSuPxuL874T9bguXl8khON/07k7WD'
+      'F68Pp0h105+Zrh1V/9VzzPN/KhoFj6zcB8LXh9NyKsTEYbzRsu5m+hSZIkhXUBiwRLkrPWK6'
+      'IxL9IyezjIgLpHtDjiWZhuspkSCBVgq2U9I8FXWrUktQ4JtrB2ygnE8brqXRl+CjzPQysFTh'
+      'D9AvbYCV2jHKSpK1RHPBRw7MCmJc1JZHvQO6Z6tBdqCEeI5eNrWcrsgYs+RzcjhCsh0bzCjv'
+      'pUd1zRlL41MJHLXIHvMaRFDaXwddlT3pMv1j2FYshy3q0EyTsuUq+cC4oEWCzAHcTsoX0iyH'
+      'cC+J/qJZo8rgMHZAQaBHkhKxV32yv7SK0sCy3lx6Rp8ePJSzVKugB61spOnkgr5DjVx8XwVQ'
+      'NY8NwEkfYGaTrS7J34Iy+RMglU1YTNrntcUY8oVAXprRqP2jtCeMkaLJGuZIGbm2e5/cXAa+'
+      'kVNsGHUzH/LxPRt+4qic1bRlg7ekuY9ST/Q0hzGAHka7n4vyP4Wi4VcysLVgYMkCpzxBzRH/'
+      'VHikgIzL0N1Oa0oIKgqgQTsuVSbMEDWqDlNLwRAD+kiGpSyR8+mOYztuRs7ZGMy4V4K8HhW5'
+      'Vbd9isjYxxlBFUnpn6WW1n/huklm+YyU7C/1IEXt171hSCHotAAET15TaIfQBlOss2etAJMY'
+      'OW3U9c1VCc2ow74cM/RWIgTNSf+UEZCzwWARL0iDMIJTWCClpxp5zJiwKQ3prj6iRDRJ6T2p'
+      'hzmpycGoMG+HxeTnMK5+moxphqNEcKJq25wEHcoNJiZn6pqlejSvZRMCTypaU6R5uTk52Xi2'
+      '3tj4gcwuNpZn0vWbL/zKuHxK1IhgWJio7d70n+/I2XY3Zx4O/04ao9O2xbBMdn7xH+1CXihn'
+      'I5s248Y/eEqOx8mTBbJyB12CzE01rq1GT7zlN+QPIp5hKX0CizjYYaX+0zf0aWMZXuNuJpsM'
+      'rU4G4HfQLZUNQf/vUkYM/DaCRSb0oOJvX2teX2surZ0oXB5WMnVQHx2GrbCE03ttrXH9qAYb'
+      'x9vj9UcLpDoPuOTldblNDWgK3MJYWsgp678e1A8ewqDnGLWciJ1ZkbVOsXOYt4NjKSJ3KcnS'
+      'eDQVhPTv3ANOydxs/cnWyULyof+CY7dQnDK23NhYaWyON57t/Y///JvG5iI8hVEdN5bxDDGj'
+      'ZSsemb+bfhvWTqA9jcn69q+1/fnG9lO5kx2K/Q4LM6d27DL2ctWSVgagqyHPwcRfAk8A1/Rn'
+      'N+rbB+R7aovtPgv/SXWHZimi3sPfjSdf+48O8fd/fPYHasxgd9MzLK15SiZWyf5tf3GrOVnF'
+      'V42N5drBDkDXjmbjRvMfVOoHU9BFIbcekt3xJO0kGlscUbXaeLnlV56Qwz38fvgwTSZ+JhPb'
+      '/sbzC0p9es/fuIk59/Y1SLHrC2vNygLk08k4KHDIxjM8Z4F8XM6mBI2xgBGnsTcQ843EauH0'
+      'XbjjoSqOx3eZm/9vpnmk/cdi9x9Hx2OJMNVRMRuGaNCe1okBoi9aG7Isy2sJeNkoIMFLpFR4'
+      'S0YcISnErZgNVBhl4xeitqh6UgIM6+X3taPb/vSPZHuRrC+Bm0cO/5FCVib9X9cETdb29yEY'
+      'U/VTFdb2VxrPnvCgGSSLb54kZN+Yzeo8jEMebLWwEv3gG8BTOPj7ychvragTtURHPCO9qsx9'
+      '2Zu+kP5Qarw8IjcfvarMN5bXyNZxY3m1tlshU0tdXfUf9+v3jrq6XlVmAATIX1VmXx/OkM1D'
+      'MrlP5m7hfOyskuWfXlWucVhJqu3u1w4qtb2p+uI9AHh9eB9wm5Mz9ftfA04nS9J5SdQiDOHf'
+      '3fSn5msHPzcmn5Kdbb86B7SMkJEAD8Jws/X16dr+rdrxt2R/gSzeqB/cg/6gsea9CcY29Eeo'
+      'm2tk93Hj5SS5dVADrn74qbG52dg88KfmIJ2rL29AmgGEgaQxEvkLx+DnKPhuxV9fBdHafUMC'
+      'pMbOPNmYkf5WWYB/Etm47s9MgzphvSVzoKkZkOE8k/U8UymZWvHvrIfDgaQgFMr76JAcVsnM'
+      'HeAwFFycCxCntvsUIdnP9SXo4C/9CHxineHWAak+BUlhDoEn4Lk5PhvIhQkSw5FP21EGcSJn'
+      'l0eF43JMkTg1nlPwIkb7SQRoJldUI1dQ8EQtOGxgGzS3qOse3aWekL9Hv3loCZ1YyPGz4XEO'
+      'ZKgoSgt6y/6Bd0BOWjcCnHloF2X5g23predIkAAPUlxl2OWyFHUtD4kdniiDJFjCopJm2g+X'
+      'XeMrPdPTnZL6bTPPE1fQOJ7R91zp/ejChzyCBHiGiYfCQjFMYacOnObyJ5cvX7kAuLqV73iH'
+      'xFTpGdm1TSPPocFItbdgNI67k0IHWGvjeM9fvuEv7IHBdnUBVmP6l64uPA699dD/bhX8urHz'
+      'EKPMyjOyvwiNzYlZsoqnp/7zifr4lnTm055PP/j096J/+9O3yewWBAl/6in59rh5/YiMV/2d'
+      'ZUj8wJbBSxpb130IEs8nwNhh6MbLe2Dp4BZkdxfWatGP/3Z3QiIvJ5rLB+TGPel3Eizd0id/'
+      '/DcY7n5YKCSbe9JFbAHuSOUQvIc8WCPTs83vfoDAKMnd3bLIHfzGjyxhx+pdkDt4RTtOaWa5'
+      'qGW6u4FbIINMgEzd8Hd/8R/eJvfWCET0X5aZ0gI++2khlE0netaVKxyMeU3RgIWBdoFGVjSN'
+      'TsVMveBlsFyq0DprRsbucjCLIrJwCuZgJeytqTy7/NY0/bbn2aW3IuOr1bCbduxhNW+UdMs1'
+      'bMvt68mmWQ0P1NB7MXR/7IXHSeDhjmYN6EpvColL2ogKTXgwJZy1dqJychG7OyGCIzCQGbiP'
+      'g5+uUoL5gIdMT0rig2Si8eAdNOP2jjfjI29mkVbghiZzuklPo52gfhx8sCEdzrtgBS29MNnD'
+      'jsgoJGM9rRghDnd/IWqd0I/FHyEaxffTgjI+dA5L+kpU9cvIWCrSHZjoL3XHM3Itr4YdrazS'
+      '+lFbSRk/rUd/cVKEAe1deUOneUPO2osGw27ngolza+oWDBdV5/A8k11NgNcd1xUw/e7rznKo'
+      'ZKxBQNul2KmmdQDJcOkajotVp7agi+p6ODStYYRUydiejHd3qKT04iBgZEquqDlJ6WOpp/dD'
+      'dsDUw3iD18gbx++EA/IA8eNAL53stSqNE4g+ypUluGmkz2yalv4xczYsBWCUAOo96f0UcJxM'
+      'SRe7k2E+Ap2C2o9Y/2utIwb5Eao06tZ+As2swR7yykOeGnhmX2yW8qYnk8E2D5nR85hQanja'
+      'Mwh71CzLblDf4pBjQTZP5jYhvQ0vl7DrFbQtqAqr/Rpy2HpLRQkumaz/FZY5Vstkm1F27YQv'
+      '+bSIy9QDEKDe1qpjYK305D1sQV51a6ikO3jaFRGkWO0kI4bioNwK6DZW+71iul9z6auIMrIw'
+      'Uaagioxh/5zUkxKZ5ZX2ApcPcn1SvXNJuhoMN4ZXKIR7BHQomrWC+tmetjOJDYgjdlqqoPjB'
+      '6iRjgdWwaGUXC7txwuCHJpQqLTgDRUSeFhoSIrpY+8SbVm1+j6eShjWkJ1qiCUS9AZYT04pm'
+      'BH0phpm/p4YIrFWUNroYMOCkQ9GJ9ugmNnYGjQ6NBx+6XwGNO7BoqVSPkcpTgsiZiH14PWiU'
+      'cTUHk+wAPbnQfLq+BVFg+6SXyt4JHJ9MKhTrMsKPk0oTnQsgVrcwjqBO2ktdon5jQzdGvwjh'
+      'dAnEiNUnItPSNWxPlAhJcLcT3DjehWFjDbtq3AnTKCV6ceDCcXitUB24PDJAHCZ7L+BfuOVu'
+      'HN8mk/vsPocQJYqaG8RlvBtg0vMZFS9iJOm9HHQz/oKv24Jq2LrrBnceuJIDyEvxemFXYqIp'
+      'ii5qQnCwh/nNRUXGU5KV/eC0EoL5dAXvqVAB8EpddQ5iH5naqv/8GKRlJ4y48Xow7S9OsWj/'
+      '+nBcbr+O0bLM5Q1cQhz500tfkJ3V2tGDL/zNKplfYwUmtnCwu2lfsD9k7hZfSBgM5r6DOsC4'
+      'SgQJG9gR0JdqD9I9Mdc0LaHzxKXtRgK8LND7APLZ/0qfLaXPBrtbjimsJgX5agg0JrJJL9fI'
+      'IhVds6L1579tSBZEJtvAg62JAVRBiP/cwZ2BIgDi5nzAsFpujGK8HqY9W7P/KDq1L/PtJUtm'
+      'X5l2z4sAsu3hlNN0OjAszwNBjAAxIBrlNC+w6ZTErsOqtC7PZ+dEBLyqwUIuk64l3kaPAErR'
+      'YtJ9qlCMdgyArX7uiXJxxXWcyoRJEbNBiBqbi3hsOfFrc2k9zJE6Q0bgaomEgbdxcUBVpcfa'
+      'qoq5o6ryg22WSP4vsmaYQQ=='),
 }
 _EMBED_TEXT = {}          # key -> 解压后的源码全文（懒加载，只解一次）
 
@@ -5004,23 +5032,51 @@ def resolve_app_ico(work_dir=None):
 
 
 # ================================================================== 多选下拉
-class MultiSelectDropdown:
-    """多选下拉筛选器：点击框展开带复选框的悬浮面板。
 
-    · 主框显示当前选中项摘要（最多 3 个，多的显示「等 N 个」）
+
+class MultiSelectDropdown:
+    """多选下拉筛选器：点主框 → **在同一张卡片里向下展开**带复选框的面板。
+
+    · 主框显示当前选中摘要（最多 3 个，多的显示「等 N 个」）
     · 面板里：搜索框 + 可滚动复选框列表 + 全选 / 清空 / 确定
-    · 点主框或面板外任意位置 → 关闭面板
+    · 点主框或面板外任意位置 → 收起
+
+    【v2.3.7 起改为页内展开】原实现是 `Toplevel + overrideredirect(True)` 的
+    无边框独立窗口 —— 看着像「另一个程序」，而且面板里滚轮完全失灵：
+
+      · 面板每行是铺满整行的 `Checkbutton`，Tk 的 `<MouseWheel>` **只投递给指针
+        正下方的那个控件**；复选框没有滚轮绑定，事件顺着 bindtags 走到全局那条
+        `bind_all`（那是页面滚动的处理器），而它发现指针下的控件不在页面容器里
+        就直接 `return` 什么都不做；
+      · 面板自己 `cv.bind('<MouseWheel>')` 因为指针压根不在 Canvas 上，永不触发；
+      · 结果只有滚到列表末尾的空白处（指针落在裸 Canvas 上）才会滚。
+
+    现在面板是同一窗口里的子控件（不再是独立窗口），并给面板内**每个控件递归**
+    挂上滚轮处理、用 `return 'break'` 吃掉事件 —— 鼠标停在列表上滚轮就滚列表，
+    也不会穿透到别处。撑开的高度从下方「运行日志」卡片里借，借多少由
+    `_autosize()` 按当前窗口实测剩余空间夹取（90 ~ 260 px）。
     """
 
-    def __init__(self, parent, placeholder='请选择', on_change=None, bg=None):
+    LIST_MIN_H = 90           # 列表最小高度（窗口很矮时兜底）
+    LIST_MAX_H = 260          # 列表最大高度
+    LIST_WANT_H = 200         # 期望高度（空间够就用这个）
+    BOTTOM_RESERVE = 14 + 16 + 96 + 60
+    #   sup_box 下边距 14 + dock 上边距 16 + dock 固定高 96 + 日志卡最少留 60
+
+    def __init__(self, parent, placeholder='请选择', on_change=None, bg=None,
+                 panel_parent=None):
         self.parent = parent
         self.on_change = on_change
         self.placeholder = placeholder
         self.bg = bg or C_CARD
+        # 面板挂到 panel_parent（「选择供应商」那一行所在的竖向容器）的下一行；
+        # 不传就退回 parent —— 仅用于兼容老调用，面板会挤在 parent 里。
+        self.panel_parent = panel_parent or parent
 
         self.values = []
         self.selected = set()
-        self._popup = None
+        self.panel = None
+        self._cv = None
         self._vars = {}
         self._search_var = None
         self._list_inner = None
@@ -5036,7 +5092,14 @@ class MultiSelectDropdown:
 
         for w in (self.frame, self.label, self.arrow):
             w.bind('<Button-1>', self._toggle)
+        # 全局点击只绑一次（旧写法每次展开都 add 一次，监听器会越积越多）
+        try:
+            self.frame.winfo_toplevel().bind('<Button-1>', self._on_global_click,
+                                             add='+')
+        except Exception:
+            pass
 
+    # ---------------------------------------------------------- 数据
     def set_values(self, values, auto_select_all=True):
         """设置候选值。auto_select_all=True 时默认全选。"""
         self.values = list(values)
@@ -5045,16 +5108,60 @@ class MultiSelectDropdown:
         else:
             self.selected &= set(self.values)
         self._refresh_label()
+        if self.panel is not None and self.panel.winfo_ismapped():
+            self._render_list()
+            self._autosize()
 
     def get_selected(self):
         return [v for v in self.values if v in self.selected]
 
+    # ---------------------------------------------------------- 展开 / 收起
     def _toggle(self, _e=None):
-        if self._popup is not None and self._popup.winfo_exists():
-            self._close_popup()
+        if (self.panel is not None and self.panel.winfo_exists()
+                and self.panel.winfo_ismapped()):
+            self._close_panel()
         else:
-            self._open_popup()
+            self._open_panel()
 
+    def _open_panel(self):
+        if self.panel is None or not self.panel.winfo_exists():
+            try:
+                self._build_panel()
+            except Exception:
+                # 宿主已被销毁（如切主题重建界面后残留的旧实例）—— 安静退场
+                self.panel = None
+                return
+        try:
+            self.panel.pack(fill='x', pady=(6, 0))
+        except Exception:
+            return
+        try:
+            self.arrow.config(text='▲')
+        except Exception:
+            pass
+        try:
+            self._search_var.set('')
+        except Exception:
+            pass
+        self._render_list()
+        self._autosize()
+
+    def _close_panel(self, _e=None):
+        if self.panel is not None and self.panel.winfo_exists():
+            try:
+                self.panel.pack_forget()
+            except Exception:
+                pass
+        try:
+            self.arrow.config(text='▼')
+        except Exception:
+            pass
+
+    # 兼容旧名字（界面 / 自检 / 外部可能还引用）
+    _open_popup = _open_panel
+    _close_popup = _close_panel
+
+    # ---------------------------------------------------------- 主框文字
     def _refresh_label(self):
         if not self.values:
             self.label.config(text=self.placeholder, fg=C_HINT)
@@ -5073,84 +5180,48 @@ class MultiSelectDropdown:
             except Exception:
                 pass
 
-    def _open_popup(self):
-        if self._popup is not None and self._popup.winfo_exists():
-            return
-        pop = tk.Toplevel(self.parent)
-        pop.overrideredirect(True)
-        pop.configure(bg=C_BORDER)
-        try:
-            pop.attributes('-topmost', True)
-        except Exception:
-            pass
-
-        self.frame.update_idletasks()
-        x = self.frame.winfo_rootx()
-        y = self.frame.winfo_rooty() + self.frame.winfo_height() + 2
-        w = max(self.frame.winfo_width(), 320)
-        h = 340
-        sw = pop.winfo_screenwidth()
-        sh = pop.winfo_screenheight()
-        if y + h > sh - 20:
-            y = max(self.frame.winfo_rooty() - h - 2, 10)
-        if x + w > sw - 10:
-            x = max(sw - w - 10, 10)
-        pop.geometry('%dx%d+%d+%d' % (w, h, x, y))
-
-        outer = tk.Frame(pop, bg=C_CARD)
-        outer.pack(fill='both', expand=True, padx=1, pady=1)
+    # ---------------------------------------------------------- 面板构建
+    def _build_panel(self):
+        outer = tk.Frame(self.panel_parent, bg=C_CARD, highlightbackground=C_BORDER,
+                         highlightthickness=1)
+        self.panel = outer
 
         sbox = tk.Frame(outer, bg=C_CARD)
-        sbox.pack(fill='x', padx=6, pady=(6, 2))
+        sbox.pack(fill='x', padx=8, pady=(8, 4))
         self._search_var = tk.StringVar()
         ent = tk.Entry(sbox, textvariable=self._search_var, font=F_SMALL,
                        bg=C_SOFT, fg=C_TEXT2, relief='flat', bd=0,
                        highlightthickness=1, highlightbackground=C_BORDER)
         ent.pack(fill='x', ipady=3)
         self._search_var.trace_add('write', lambda *_: self._render_list())
-        try:
-            ent.focus_set()
-        except Exception:
-            pass
 
         ops = tk.Frame(outer, bg=C_CARD)
-        ops.pack(fill='x', padx=6, pady=2)
+        ops.pack(fill='x', padx=8, pady=2)
         sub_button(ops, '全选', self._select_all, padx=8).pack(side='left')
-        sub_button(ops, '清空', self._clear_all, padx=8).pack(side='left', padx=(4, 0))
-        sub_button(ops, '确定', self._close_popup, padx=10).pack(side='right')
+        sub_button(ops, '清空', self._clear_all, padx=8).pack(side='left',
+                                                              padx=(4, 0))
+        sub_button(ops, '确定', self._close_panel, padx=10).pack(side='right')
 
         lbox = tk.Frame(outer, bg=C_CARD, highlightbackground=C_BORDER,
                         highlightthickness=1)
-        lbox.pack(fill='both', expand=True, padx=6, pady=(2, 6))
-        cv = tk.Canvas(lbox, bg=C_CARD, highlightthickness=0, bd=0)
-        sb = ttk.Scrollbar(lbox, orient='vertical', command=cv.yview,
+        lbox.pack(fill='x', padx=8, pady=(2, 8))
+        self._cv = tk.Canvas(lbox, bg=C_CARD, highlightthickness=0, bd=0,
+                             height=self.LIST_WANT_H)
+        sb = ttk.Scrollbar(lbox, orient='vertical', command=self._cv.yview,
                            style='Thin.Vertical.TScrollbar')
-        cv.configure(yscrollcommand=sb.set)
-        cv.pack(side='left', fill='both', expand=True)
+        self._cv.configure(yscrollcommand=sb.set)
+        self._cv.pack(side='left', fill='both', expand=True)
         sb.pack(side='right', fill='y')
-        inner = tk.Frame(cv, bg=C_CARD)
-        win = cv.create_window((0, 0), window=inner, anchor='nw')
+        inner = tk.Frame(self._cv, bg=C_CARD)
+        win = self._cv.create_window((0, 0), window=inner, anchor='nw')
         inner.bind('<Configure>',
-                   lambda _e: cv.configure(scrollregion=cv.bbox('all')))
-        cv.bind('<Configure>',
-                lambda e: cv.itemconfig(win, width=e.width))
-
-        def _wheel(e):
-            try:
-                cv.yview_scroll(-1 if e.delta > 0 else 1, 'units')
-            except Exception:
-                pass
-        cv.bind('<MouseWheel>', _wheel)
-        inner.bind('<MouseWheel>', _wheel)
+                   lambda _e: self._cv.configure(scrollregion=self._cv.bbox('all')))
+        self._cv.bind('<Configure>',
+                      lambda e: self._cv.itemconfig(win, width=e.width))
         self._list_inner = inner
-        self._popup = pop
-        self._render_list()
-        try:
-            self.parent.winfo_toplevel().bind('<Button-1>', self._on_global_click,
-                                              add='+')
-        except Exception:
-            pass
+        self._bind_wheel_all()
 
+    # ---------------------------------------------------------- 列表渲染
     def _render_list(self):
         if not self._list_inner or not self._list_inner.winfo_exists():
             return
@@ -5169,11 +5240,72 @@ class MultiSelectDropdown:
             self._vars[v] = var
             tk.Checkbutton(self._list_inner, text=v, variable=var, font=F_SMALL,
                            bg=C_CARD, activebackground=C_CARD, fg=C_TEXT2,
-                           selectcolor='#FFFFFF', cursor='hand2',
+                           selectcolor=C_CARD, cursor='hand2',
                            highlightthickness=0, bd=0, anchor='w',
                            command=lambda _v=v, _var=var: self._on_check(_v, _var)
                            ).pack(fill='x', padx=6, pady=1)
+        self._bind_wheel_all()
+        try:
+            self._cv.yview_moveto(0)
+        except Exception:
+            pass
 
+    # ---------------------------------------------------------- 滚轮
+    def _bind_wheel_all(self):
+        """给面板内每个控件（含每一行复选框）都挂上滚轮。
+
+        少挂一个，指针落在它上面时滚轮就失灵 —— 这正是旧版的问题。
+        """
+        if self.panel is None or not self.panel.winfo_exists():
+            return
+        stack = [self.panel]
+        while stack:
+            w = stack.pop()
+            try:
+                w.bind('<MouseWheel>', self._on_wheel, add='+')
+                stack.extend(w.winfo_children())
+            except Exception:
+                pass
+
+    def _on_wheel(self, e):
+        """面板内滚轮：滚列表本身，并吃掉事件不再穿透。"""
+        try:
+            if self._cv is not None and self._cv.winfo_exists():
+                self._cv.yview_scroll(-1 if getattr(e, 'delta', 0) > 0 else 1,
+                                      'units')
+        except Exception:
+            pass
+        return 'break'
+
+    # ---------------------------------------------------------- 尺寸自适应
+    def _autosize(self):
+        """按当前窗口实测剩余空间夹取列表高度，避免撑破页面把面板裁掉。
+
+        面板是页内展开，撑高的部分由下方「运行日志」卡片（`expand=True`）让出；
+        但它不能让到没有，所以这里用「窗口高 − 触发框下沿 − 面板装饰高 −
+        底部固定占用（dock / 间距 / 日志卡最少保留）」来夹取。
+        """
+        if self._cv is None or not self._cv.winfo_exists():
+            return
+        h = self.LIST_WANT_H
+        try:
+            self.panel.update_idletasks()
+            chrome = max(self.panel.winfo_reqheight()
+                         - self._cv.winfo_reqheight(), 0)
+            top = (self.frame.winfo_rooty()
+                   - self.frame.winfo_toplevel().winfo_rooty())
+            win_h = self.frame.winfo_toplevel().winfo_height()
+            avail = (win_h - top - self.frame.winfo_height()
+                     - chrome - self.BOTTOM_RESERVE)
+            h = int(max(self.LIST_MIN_H, min(self.LIST_MAX_H, avail)))
+        except Exception:
+            pass
+        try:
+            self._cv.configure(height=h)
+        except Exception:
+            pass
+
+    # ---------------------------------------------------- 勾选 / 全选 / 清空
     def _on_check(self, v, var):
         if var.get():
             self.selected.add(v)
@@ -5193,30 +5325,19 @@ class MultiSelectDropdown:
             self.selected.discard(v)
         self._refresh_label()
 
-    def _close_popup(self, _e=None):
-        if self._popup is not None:
-            try:
-                self._popup.destroy()
-            except Exception:
-                pass
-            self._popup = None
-
+    # ---------------------------------------------------------- 点外面收起
     def _on_global_click(self, e):
-        if self._popup is None or not self._popup.winfo_exists():
+        """点在面板外 → 收起。面板已是同窗口的子控件，沿控件链判断即可，
+        不再需要算窗口坐标。"""
+        if (self.panel is None or not self.panel.winfo_exists()
+                or not self.panel.winfo_ismapped()):
             return
-        try:
-            x, y = e.x_root, e.y_root
-            px, py = self._popup.winfo_rootx(), self._popup.winfo_rooty()
-            pw, ph = self._popup.winfo_width(), self._popup.winfo_height()
-            if px <= x <= px + pw and py <= y <= py + ph:
+        w = getattr(e, 'widget', None)
+        while w is not None:
+            if w is self.panel or w is self.frame:
                 return
-            fx, fy = self.frame.winfo_rootx(), self.frame.winfo_rooty()
-            fw, fh = self.frame.winfo_width(), self.frame.winfo_height()
-            if fx <= x <= fx + fw and fy <= y <= fy + fh:
-                return
-        except Exception:
-            pass
-        self._close_popup()
+            w = getattr(w, 'master', None)
+        self._close_panel()
 
 
 # ================================================================== 按供应商导出
@@ -5344,7 +5465,10 @@ def export_by_supplier(bucket, out_dir, suppliers, on_log=None):
     header_font = Font(name='微软雅黑', size=10, bold=True, color='1F2937')
     header_fill = PatternFill(start_color='EAEEF3', end_color='EAEEF3', fill_type='solid')
     data_font = Font(name='微软雅黑', size=10, color='1F2937')
-    thin = Side(style='thin', color='D1D5DB')
+    # 【v2.3.7 追加】导出表边框改**黑色**（原来是 #D1D5DB 浅灰，打印偏淡）；
+    #   与 everyweek_RD_PO.format_worksheet() 保持一致。
+    #   ★ 8 位 ARGB：6 位会被 openpyxl 补成 "00xxxxxx"（alpha=00）。
+    thin = Side(style='thin', color='FF000000')
     border = Border(left=thin, right=thin, top=thin, bottom=thin)
     center = Alignment(horizontal='center', vertical='center')
     left_a = Alignment(horizontal='left', vertical='center')
@@ -6638,13 +6762,16 @@ class ToolBoxApp:
 
         self.sup_box = tk.Frame(c3, bg=C_CARD)
         self.sup_box.pack(fill='x', padx=CARD_INSET, pady=(0, 14))
-        tk.Label(self.sup_box, text='选择供应商：', font=F_SMALL, bg=C_CARD,
+        sup_row = tk.Frame(self.sup_box, bg=C_CARD)
+        sup_row.pack(fill='x')
+        tk.Label(sup_row, text='选择供应商：', font=F_SMALL, bg=C_CARD,
                  fg=C_MUTED).pack(side='left', padx=(0, 8), pady=5)
+        # ★ v2.3.7：面板改为在 sup_box 里**作为第二行向下展开**（不再是独立小窗）
         self.sup_dropdown = MultiSelectDropdown(
-            self.sup_box, placeholder='请先清洗数据',
-            on_change=self._sup_on_change)
+            sup_row, placeholder='请先清洗数据',
+            on_change=self._sup_on_change, panel_parent=self.sup_box)
         self.sup_dropdown.frame.pack(side='left', fill='x', expand=True)
-        self.sup_hint = tk.Label(self.sup_box, text='（清洗完成后列出全部供应商，默认全选）',
+        self.sup_hint = tk.Label(sup_row, text='（清洗完成后列出全部供应商，默认全选）',
                                  font=F_TINY, bg=C_CARD, fg=C_HINT)
         self.sup_hint.pack(side='left', padx=(10, 0))
 

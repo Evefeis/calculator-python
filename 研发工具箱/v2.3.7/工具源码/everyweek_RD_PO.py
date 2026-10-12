@@ -142,6 +142,14 @@ def clean_table(df, table_type):
     elif table_type in ["合肥", "合肥委外"]:
         df = move_column_between(df, "实体扩展字段.公共段9(备注)", "需求人", "要求交货日期")
 
+    # 【v2.3.7 追加】表尾补一列**空白**「交期」，导出后人工填。
+    #   为什么留空：表里的「要求交货日期 / 需求时间」是我们自己提的要求日期，
+    #   不等于供应商给的实际交期，自动带过去会被误读成已确认的交期。
+    #   为什么放最后一步：format_all_dates 已跑完 —— 它按列名含「日/时间/期」判断
+    #   要不要格式化成日期，「交期」带个「期」字，早放进去只会白跑一遍。
+    if "交期" not in df.columns:
+        df = df.copy()
+        df["交期"] = ""
     return df
 
 
@@ -157,11 +165,16 @@ def format_worksheet(ws):
     header_font = Font(name="微软雅黑", size=10, bold=True, color="1F2937")
     header_fill = PatternFill(start_color="EAEEF3", end_color="EAEEF3", fill_type="solid")
     data_font = Font(name="微软雅黑", size=10, color="1F2937")
+    # 【v2.3.7 追加】表格边框改成**黑色**（原来是跟表头底色配套的浅灰 #D1D5DB，
+    #   打印 / 截图都偏淡）。要调深浅只改这一个常量。
+    #   ★ 必须写 8 位 ARGB：openpyxl 对 6 位色值会在前面补 "00"，
+    #   "000000" 会变成 "00000000"（alpha=00），部分渲染器当没边框。
+    border_color = "FF000000"
     thin_border = Border(
-        left=Side(style="thin", color="D1D5DB"),
-        right=Side(style="thin", color="D1D5DB"),
-        top=Side(style="thin", color="D1D5DB"),
-        bottom=Side(style="thin", color="D1D5DB"),
+        left=Side(style="thin", color=border_color),
+        right=Side(style="thin", color=border_color),
+        top=Side(style="thin", color=border_color),
+        bottom=Side(style="thin", color=border_color),
     )
 
     ws.row_dimensions[1].height = 26
