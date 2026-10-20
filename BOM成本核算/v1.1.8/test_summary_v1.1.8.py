@@ -25,7 +25,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from overview_eval import read_overview                       # noqa: E402
 V118 = r"D:\calculator_python\pythonProject1\account_v1.1.8.py"
-V117 = r"D:\calculator_python\pythonProject1\account_v1.1.8.py"
+V117 = r"D:\calculator_python\pythonProject1\account_v1.1.7.py"
 RAW = r"D:\工作\成本核算-脚本版\原始数据"
 DONE = r"D:\工作\成本核算-脚本版\核算后数据"
 REF831 = r"D:\软件\微信文件\xwechat_files\wxid_pclkqxjt42g322_33ee\msg\file\2026-08\260831-11FB20000ZA-20001.xlsx"
@@ -301,9 +301,10 @@ wb.close()
 print()
 print("=" * 84)
 print("B. 回归：不勾总览时 v1.1.8 与 v1.1.7 跑同一输入 —— 只允许 USD 行的价格变动")
-# 【v1.1.8 唯一的刻意差异】「币种 = USD」的行，含税单价与价税合计 ×1.3。
-#   其余每一格（含非 USD 行的价格、编码、数量、品类列）都必须与 v1.1.7 逐格一致，
-#   且第 13 列起仍只有一列「品类」、不勾总览时不该出现「总览」sheet。
+# 【v1.1.8 的两处刻意差异】
+#   ① 「币种 = USD」的行，含税单价与价税合计 ×1.3；
+#   ② 不勾总览时不再多写「品类」列（v1.1.7 会无条件写），列清单与 v1.1.6 一致。
+#   其余每一格（含非 USD 行的价格、编码、数量）都必须与 v1.1.7 逐格一致。
 def col_of(hdr_row, name):
     for i, v in enumerate(hdr_row, 1):
         if str(v or "").strip() == name:
@@ -342,11 +343,29 @@ for fname in ("260825-11FB20000ZA-20001.xlsx", "260907-22M7AEUICAA-20013.xlsx",
         continue
 
     hdr = [str(v or "").strip() for v in gb[0]]
+    hdr7 = [str(v or "").strip() for v in ga[0]]
+
+    # --- 列清单：v1.1.8 不勾总览必须正好 12 列、没有「品类」；v1.1.7 比它多末尾一列「品类」---
+    if len(hdr) != 12 or "品类" in hdr:
+        all_same = False
+        print(f"    ❌ {fname}: 不勾总览时应为 12 列且没有「品类」列，"
+              f"实得 {len(hdr)} 列，末两列 {hdr[-2:]}")
+    if hdr7 != hdr + ["品类"]:
+        all_same = False
+        print(f"    ❌ {fname}: 表头对不上\n        v1.1.7 = {hdr7}\n        v1.1.8 = {hdr}"
+              f"\n        期望 v1.1.8 = v1.1.7 去掉末尾那列「品类」")
+
+    n_cmp = min(len(hdr), len(hdr7))          # 只比两边都有的前 12 列
     if "币种" not in hdr:
         # 没有「币种」列的表必须逐格完全一致
-        if ga != gb:
+        if [r[:n_cmp] for r in ga] != [r[:n_cmp] for r in gb]:
             all_same = False
             print(f"    ❌ {fname}: 没有「币种」列却出现差异")
+        wp = openpyxl.load_workbook(b)
+        if wp[wp.sheetnames[0]].data_validations.dataValidation:
+            all_same = False
+            print(f"    ❌ {fname}: 不勾总览却挂了「品类」下拉（数据验证）")
+        wp.close()
         continue
 
     pc, ac, cc = col_of(hdr, "含税单价"), col_of(hdr, "价税合计"), col_of(hdr, "币种")
@@ -354,11 +373,11 @@ for fname in ("260825-11FB20000ZA-20001.xlsx", "260907-22M7AEUICAA-20013.xlsx",
     for i, (ra, rb) in enumerate(zip(ga, gb), 1):
         if i == 1:
             continue
-        cells = [c for c in range(len(ra)) if not same_val(ra[c], rb[c])]
+        cells = [c for c in range(n_cmp) if not same_val(ra[c], rb[c])]
         if not cells:
             continue
         if str(rb[cc - 1] or "").strip().upper() != "USD":
-            bad_rows.append(("非USD行被改", i, cells))
+            bad_rows.append(("非USD行被改", i, [c + 1 for c in cells]))
             continue
         usd_touched += 1
         extra = [c for c in cells if c not in (pc - 1, ac - 1)]
@@ -377,17 +396,29 @@ for fname in ("260825-11FB20000ZA-20001.xlsx", "260907-22M7AEUICAA-20013.xlsx",
 
     wbs = openpyxl.load_workbook(b)
     ws8 = wbs[wbs.sheetnames[0]]
-    extra = [str(ws8.cell(row=1, column=c).value or "").strip()
-             for c in range(13, ws8.max_column + 1)]
-    if extra != ["品类"]:
+    if ws8.data_validations.dataValidation:
         all_same = False
-        print(f"    ❌ {fname}: 第 13 列起应为 ['品类']，实得 {extra}")
+        print(f"    ❌ {fname}: 不勾总览却挂了「品类」下拉（数据验证）")
     if "总览" in wbs.sheetnames:
         all_same = False
         print(f"    ❌ {fname}: 不勾总览却出现了「总览」sheet")
     wbs.close()
-check(all_same, f"{tested} 份文件：非 USD 行逐格一致、USD 行（{usd_touched} 行）价格恰好 ×1.3、"
-                f"都只多一列「品类」、且都没有多余的「总览」sheet")
+check(all_same, f"{tested} 份文件：仍是 12 列、没有「品类」列与下拉、没有「总览」sheet；"
+                f"前 12 列里非 USD 行逐格一致、USD 行（{usd_touched} 行）价格恰好 ×1.3")
+
+# B2. 反向：同一份文件勾上总览，才该多出「品类」列 + 下拉 + 「总览」sheet
+fname = "260908-11FH10050ZA-00001.xlsx"
+p_sum = os.path.join(TMP, "catcol_on_" + fname)
+m8.clean_single_excel(os.path.join(RAW, fname), p_sum, False, False, True)
+wb_sum = openpyxl.load_workbook(p_sum)
+ws_sum = wb_sum[wb_sum.sheetnames[0]]
+hdr_sum = [str(ws_sum.cell(row=1, column=c).value or "").strip()
+           for c in range(1, ws_sum.max_column + 1)]
+check(len(hdr_sum) == 13 and hdr_sum[-1] == "品类",
+      f"勾了总览才有「品类」列（{len(hdr_sum)} 列，最后一列 = {hdr_sum[-1]!r}）")
+check(len(ws_sum.data_validations.dataValidation) == 1, "勾了总览才挂「品类」下拉")
+check("总览" in wb_sum.sheetnames, "勾了总览才有「总览」sheet")
+wb_sum.close()
 
 print()
 print("=" * 84)

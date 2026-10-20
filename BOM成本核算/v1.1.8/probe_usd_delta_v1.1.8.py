@@ -98,17 +98,18 @@ def main():
             continue
 
         hdr = [norm(v) for v in gb[0]]
+        nc = min(len(ga[0]), len(gb[0]))     # v1.1.7 多写末尾一列「品类」，只比共有的前 N 列
         if "币种" not in hdr:
             print(f"\n{f}")
             print("    （输出里没有「币种」列 → 不折算，逐格比对）")
-            diff = [(i + 1, [c for c in range(len(ra)) if not same(ra[c], rb[c])])
+            diff = [(i + 1, [c + 1 for c in range(nc) if not same(ra[c], rb[c])])
                     for i, (ra, rb) in enumerate(zip(ga, gb))
-                    if i > 0 and any(not same(ra[c], rb[c]) for c in range(len(ra)))]
+                    if i > 0 and any(not same(ra[c], rb[c]) for c in range(nc))]
             if diff:
                 bad.append((f, "无币种列却出现差异", diff[:3], None))
                 print(f"    ❌ 有 {len(diff)} 行差异（本应完全一致）：{diff[:3]}")
             else:
-                print("    ✅ 与 v1.1.7 逐格一致")
+                print(f"    ✅ 前 {nc} 列与 v1.1.7 逐格一致")
                 n_ok += 1
             continue
 
@@ -122,7 +123,7 @@ def main():
         for i, (ra, rb) in enumerate(zip(ga, gb), 1):
             if i == 1:
                 continue                   # 表头
-            diff_cells = [c + 1 for c in range(len(ra)) if not same(ra[c], rb[c])]
+            diff_cells = [c + 1 for c in range(nc) if not same(ra[c], rb[c])]
             if not diff_cells:
                 continue
             cur = norm(rb[cur_c - 1]).upper()

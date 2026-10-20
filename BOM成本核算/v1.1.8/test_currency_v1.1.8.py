@@ -271,9 +271,12 @@ print("G. 表里没有「币种」列：整段跳过，与 v1.1.7 逐格一致")
 gG, gG7 = run([("1ACBM01-00001", "标准", "IC", 2, "CNY", 17.65244, 35.30488)], tag="G",
               with_currency=False, both=True)
 check(hdr_idx(gG, "币种") is None, "输出里没有「币种」列")
+check(len(gG[0]) == len(gG7[0]) - 1 and "品类" not in [str(v or "").strip() for v in gG[0]],
+      f"不勾总览 -> 比 v1.1.7 少末尾那列「品类」（{len(gG[0])} vs {len(gG7[0])} 列）")
+n = min(len(gG[0]), len(gG7[0]))     # v1.1.7 会多写末尾一列「品类」，只比两边都有的前 12 列
 same = (len(gG) == len(gG7)
-        and all(cell_same(a, b) for ra, rb in zip(gG, gG7) for a, b in zip(ra, rb)))
-check(same, "与 v1.1.7 逐格一致（没有币种列就不折算）")
+        and all(cell_same(a, b) for ra, rb in zip(gG, gG7) for a, b in zip(ra[:n], rb[:n])))
+check(same, "前 12 列与 v1.1.7 逐格一致（没有币种列就不折算）")
 
 print()
 print("=" * 84)

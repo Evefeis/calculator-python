@@ -383,6 +383,8 @@ CATEGORY_FIXED_ORDER = ["PCBA", "包材", "电气", "电芯", "辅材", "结构"
                         "连接器", "铜铝排", "线束", "消防", "集成母排"]
 
 # 程序自动写出的品类列列名（源表自带品类列时就地补，不再追加一列）
+# 【v1.1.8】只在勾了「核算总览」时才写：品类列是总览的统计依据，不生成总览就没必要
+#           改动源表的列清单（下游工具按列序取数时不会因为多一列而错位）。
 CATEGORY_COL_HEADER = "品类"
 
 # 映射表 / 表内品类列里的旧叫法 -> 成本分析表的叫法
@@ -1129,10 +1131,12 @@ def clean_single_excel(file_path: str, output_path: str, keep_all_prices: bool =
     :param keep_lowest:     是否按最低价核算
                             True  —— 同一组的标准料与替代料中，取含税单价最低的一行作为取用行；
                             False —— 原规则：取组内第一个有价格的物料（标准优先）
-    :param make_summary:    【v1.1.7 新增】是否在输出文件里多出一张「总览」sheet
-                            True  —— 按品类字典的「一级 + 二级」汇总核算后的价格，
-                                     并算出容量与单 WH 成本（详见 build_overview_sheet）；
-                            False —— 输出与 v1.1.6 完全一致（只有数据表）
+    :param make_summary:    【v1.1.7 新增 / v1.1.8 起联动品类列】是否在输出文件里多出
+                            一张「总览」sheet，并把品类值写进数据表的「品类」列（带下拉）
+                            True  —— 按品类字典汇总核算后的价格，算出容量与单 WH 成本
+                                     （详见 build_overview_sheet），同时补「品类」列；
+                            False —— 输出与 v1.1.6 完全一致（只有数据表、不加「品类」列，
+                                     表内自带的品类/分类列也不补值、不挂下拉）
     :param sheet_name:      【v1.1.7 新增】指定处理工作簿里的哪一张 sheet。
                             None —— 自动找：工作簿里只有一张 ERP 导出表时用它，
                                     一张都找不到或多于一张都会抛 ValueError（批量请走 clean_workbook）
@@ -1575,7 +1579,7 @@ def clean_single_excel(file_path: str, output_path: str, keep_all_prices: bool =
         ws.cell(row=r, column=code_col).fill = pcba_fill
         ws.cell(row=r, column=name_col).fill = pcba_fill
 
-    # 10.95 【v1.1.7 新增】自动输出「品类」列 + 下拉可选
+    # 10.95 【v1.1.7 新增 / v1.1.8 起跟随「核算总览」开关】自动输出「品类」列 + 下拉可选
     #       目的：以前品类要靠人工在源表里填；现在程序按规则自己算一列写出来，
     #             并且做成**下拉**（Excel 数据验证），人工复核时直接选、不用手打，
     #             避免把「辅材」打成「辅材 」这类脏值让总览漏统计。
@@ -1584,40 +1588,47 @@ def clean_single_excel(file_path: str, output_path: str, keep_all_prices: bool =
     #       没有就在末尾追加一列。
     #       新建列是「凭空多出来」的，没有源表样式（看着没框线、字体也对不上），
     #       样式统一放到第 11.2 步（auto_fit_sheet 之后）照抄左邻列，这里只写值。
-    category_entries = load_category_dict()
+    #       【v1.1.8 修订】整段只在勾选「核算总览」时执行 —— 不勾总览的报表不该被
+    #             多加一列「品类」（列清单跟 v1.1.6 完全一致，交给下游工具时不会
+    #             因为多一列而错位）。源表本来就自带品类列时不增不减，但同样只在
+    #             勾了总览时才补写空值 + 挂下拉。
+    category_entries = []
     category_col = find_inline_category_col(header)
-    cat_col_created = category_col is None
-    if cat_col_created:
-        category_col = ws.max_column + 1
-        ws.cell(row=1, column=category_col).value = CATEGORY_COL_HEADER
-    cat_col_letter = get_column_letter(category_col)
-    header = [str(ws.cell(row=1, column=c).value or "").strip()
-              for c in range(1, ws.max_column + 1)]
-    n_cat_written = 0
-    for r in range(2, max_row + 1):
-        code_val = ws.cell(row=r, column=code_col).value
-        if code_val is None:
-            continue
-        code_s = str(code_val).strip()
-        cat = inline_categories.get(code_s) or lookup_category(category_entries, code_s)
-        if not cat:
-            continue
-        cell = ws.cell(row=r, column=category_col)
-        cell.value = cat
-        n_cat_written += 1
-    try:
-        dv = DataValidation(type="list",
-                            formula1='"%s"' % ",".join(CATEGORY_FIXED_ORDER),
-                            allow_blank=True, showDropDown=False)
-        dv.promptTitle = "选择品类"
-        dv.prompt = ("从下拉里选固定 11 类之一；改完这里，"
-                     "「总览」sheet 的金额会自动跟着更新")
-        dv.errorTitle = "品类不在清单里"
-        dv.error = "只能选：%s" % " / ".join(CATEGORY_FIXED_ORDER)
-        ws.add_data_validation(dv)
-        dv.add(f"{cat_col_letter}2:{cat_col_letter}{max_row}")
-    except Exception:
-        pass          # 下拉只是便利功能，失败不影响数据表
+    cat_col_created = False
+    if make_summary:
+        category_entries = load_category_dict()
+        cat_col_created = category_col is None
+        if cat_col_created:
+            category_col = ws.max_column + 1
+            ws.cell(row=1, column=category_col).value = CATEGORY_COL_HEADER
+        cat_col_letter = get_column_letter(category_col)
+        header = [str(ws.cell(row=1, column=c).value or "").strip()
+                  for c in range(1, ws.max_column + 1)]
+        n_cat_written = 0
+        for r in range(2, max_row + 1):
+            code_val = ws.cell(row=r, column=code_col).value
+            if code_val is None:
+                continue
+            code_s = str(code_val).strip()
+            cat = inline_categories.get(code_s) or lookup_category(category_entries, code_s)
+            if not cat:
+                continue
+            cell = ws.cell(row=r, column=category_col)
+            cell.value = cat
+            n_cat_written += 1
+        try:
+            dv = DataValidation(type="list",
+                                formula1='"%s"' % ",".join(CATEGORY_FIXED_ORDER),
+                                allow_blank=True, showDropDown=False)
+            dv.promptTitle = "选择品类"
+            dv.prompt = ("从下拉里选固定 11 类之一；改完这里，"
+                         "「总览」sheet 的金额会自动跟着更新")
+            dv.errorTitle = "品类不在清单里"
+            dv.error = "只能选：%s" % " / ".join(CATEGORY_FIXED_ORDER)
+            ws.add_data_validation(dv)
+            dv.add(f"{cat_col_letter}2:{cat_col_letter}{max_row}")
+        except Exception:
+            pass          # 下拉只是便利功能，失败不影响数据表
 
     # 11. 尾行合计公式与列宽适配
     sum_row = max_row + 1
@@ -1638,7 +1649,8 @@ def clean_single_excel(file_path: str, output_path: str, keep_all_prices: bool =
     #      为什么放在这里而不是第 10.95 步：auto_fit_sheet 会把全表对齐重刷一遍，
     #            提前设好的对齐会被它盖掉，抄到的也不是源表真实样式。
     #      源表本来就带品类列（ERP「分类」/人工表「品类」）时整段跳过 —— 它有自己的样式。
-    if cat_col_created:
+    #      【v1.1.8 修订】配合第 10.95 步：不勾总览就没有新建列，这里自然整段不执行。
+    if make_summary and cat_col_created:
         ref_col = category_col - 1 if category_col > 1 else category_col + 1
         cost_hl = {"00FFFF00", "FFFF00", "00FFA500", "FFA500"}    # 黄 / 橙 成本高亮
         for r in range(1, sum_row + 1):
@@ -1694,7 +1706,8 @@ HELP_LOWEST_TEXT = (
 
 HELP_SUMMARY_TITLE = "核算总览"
 HELP_SUMMARY_TEXT = (
-    "勾选后，每份核算结果里会多出一张「总览」sheet（数据表本身不变）。\n\n"
+    "勾选后，每份核算结果里会多出一张「总览」sheet，并给数据表补一列「品类」（带下拉）；"
+    "不勾选则数据表保持原来的列，不添加「品类」列、也不改动表里自带的品类/分类列。\n\n"
     "【汇总方式】按「成本口径品类」汇总，固定 11 类、次序固定：\n"
     "  PCBA / 包材 / 电气 / 电芯 / 辅材 / 结构 / 连接器 / 铜铝排 / 线束 / 消防 / 集成母排。\n"
     "总价 = 该品类所有行「价税合计」之和（标准行与替代行都计入）；"
@@ -1703,7 +1716,8 @@ HELP_SUMMARY_TEXT = (
     "表里没有或为空的行，才拿料品编码去「品类映射-成本口径.xlsx」做最长前缀匹配"
     "（完整编码 → 7 位「-」前整段 → 5 位兜底）；都匹配不到的不做猜测性归类，"
     "而是列进总览的「未分类清单」，补表内列或往映射表里加一行即可生效。\n\n"
-    "【品类列可选可改】结果的数据表里会自动补一列「品类」并带下拉（11 类任选）。"
+    "【品类列可选可改】勾选后，结果的数据表里会自动补一列「品类」并带下拉（11 类任选）；"
+    "源表本来就带品类/分类列的，直接在原列上补齐空值、不多加列。"
     "把某一行的品类改成别的，总览里的各类金额、WH成本、总计、未分类合计会立刻跟着变"
     "（总览用的是活公式，不用重新跑脚本）。\n\n"
     "【容量】= Σ 电芯行[ 电压 × 容量Ah × 颗数 ]。颗数按用量列的口径取：\n"
