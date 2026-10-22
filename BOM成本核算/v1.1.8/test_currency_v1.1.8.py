@@ -1,17 +1,17 @@
 # -*- coding: utf-8 -*-
-"""v1.1.8 专项：USD 折算（币种 = USD 的行，含税单价与价税合计 ×1.3）。
+"""v1.1.8 专项：USD 折算（币种 = USD 的行，含税单价与价税合计 ×1.13）。
 
 用**合成小表**把口径钉死，不依赖真实数据：
 
-  A. 精确性：USD 行两列恰好 = 原值 ×1.3（含小数位），非 USD 行一格不动
+  A. 精确性：USD 行两列恰好 = 原值 ×1.13（含小数位），非 USD 行一格不动
   B. 币种写法容错：USD / usd / " USD " / US$ / $ / 美元 都折算；
       CNY / 空 / 缺省 都不折算；输出里「币种」列原样保留（不改写成 CNY）
   C. ★ 折算时点在取价之前：勾「按最低价核算」时，选行结果与 v1.1.7 不同
-     （USD 1.10 折算前低于 CNY 1.20、折算后 1.43 高于 1.20）
+     （USD 1.10 折算前低于 CNY 1.20、折算后 1.243 高于 1.20）
   D. 不勾「按最低价核算」时选行结果与 v1.1.7 一致（折算不改「有没有值」）
   E. ★ 勾「保留所有含税单价」时，未被取用的 USD 替代料单价也必须已折算
      （防回归：折算若插在第 9.5 步备份之后，第 10.5 步的还原会把它冲掉）
-  F. 数量缺失的行：走金额兜底，仍是 ×1.3
+  F. 数量缺失的行：走金额兜底，仍是 ×1.13
   G. 表里没有「币种」列：整段跳过，与 v1.1.7 逐格一致
 
 运行：D:\\calculator_python\\pythonProject1\\.venv\\Scripts\\python.exe test_currency_v1.1.8.py
@@ -27,7 +27,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 V118 = r"D:\calculator_python\pythonProject1\account_v1.1.8.py"
 V117 = r"D:\calculator_python\pythonProject1\account_v1.1.7.py"
 TMP = os.path.join(HERE, "_tmp_currency")
-FACTOR = 1.3
+FACTOR = 1.13
 
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
@@ -136,7 +136,7 @@ m8._CATEGORY_DICT_USED_PATH = os.path.join(HERE, "品类映射-成本口径.xlsx
 # ---------------------------------------------------------------- A
 print()
 print("=" * 84)
-print("A. 精确性：USD 行恰好 ×1.3，非 USD 行一格不动")
+print("A. 精确性：USD 行恰好 ×1.13，非 USD 行一格不动")
 CASES = [
     #  编码              类型   名称     用量  币种     单价         价税合计
     ("1ACPM02-00003", "标准", "IC", 20, "USD", 17.65244, 353.0488),
@@ -156,7 +156,7 @@ for code, typ, name, qty, cur, price, amount in CASES:
     r8 = find_row(g8, code)
     r7 = find_row(g7, code)
     usd = str(cur or "").strip().upper() in m8.USD_CURRENCY_ALIASES
-    exp_p = m8.round_like_price(price * FACTOR, price, m8.decimals_of(price) + 1) if usd else price
+    exp_p = m8.round_like_price(price * FACTOR, price, m8.decimals_of(price) + 2) if usd else price
     exp_a = m8.round_like_price(exp_p * qty, exp_p) if usd else amount
     got_p, got_a = num(r8[pc - 1]), num(r8[ac - 1])
     ok = (got_p is not None and abs(got_p - exp_p) < 1e-9
@@ -184,8 +184,8 @@ gB, _ = run([(f"1ACPM0{i}-0000{i}", "标准", "IC", 1, a, 10, 10)
              for i, a in enumerate(aliases, 1)], tag="B")
 for i, a in enumerate(aliases, 1):
     r = find_row(gB, f"1ACPM0{i}-0000{i}")
-    check(num(r[pc - 1]) is not None and abs(num(r[pc - 1]) - 13.0) < 1e-9,
-          f"币种 {a!r} -> 10 × 1.3 = {num(r[pc - 1])}")
+    check(num(r[pc - 1]) is not None and abs(num(r[pc - 1]) - 11.3) < 1e-9,
+          f"币种 {a!r} -> 10 × 1.13 = {num(r[pc - 1])}")
 others = ["CNY", "RMB", "", "人民币", "EUR"]
 gB2, _ = run([(f"1ACGE0{i}-0000{i}", "标准", "IC", 1, o, 10, 10)
               for i, o in enumerate(others, 1)], tag="B2")
@@ -198,7 +198,7 @@ for i, o in enumerate(others, 1):
 print()
 print("=" * 84)
 print("C. ★ 折算时点在比价之前（勾「按最低价核算」）")
-# 标准 CNY 1.20 / 替代 USD 1.10：折算前 1.10 < 1.20 选替代；折算后 1.43 > 1.20 应选标准
+# 标准 CNY 1.20 / 替代 USD 1.10：折算前 1.10 < 1.20 选替代；折算后 1.243 > 1.20 应选标准
 pair = [("1ACBM01-00001", "标准", "IC", 1, "CNY", 1.20, 1.20),
         ("1ACPM02-00003", "替代", "IC", 1, "USD", 1.10, 1.10)]
 gC, gC7 = run(pair, keep_lowest=True, tag="C", both=True)
@@ -216,16 +216,16 @@ pair2 = [("1ACBM01-00001", "标准", "IC", 1, "CNY", 2.00, 2.00),
          ("1ACPM02-00003", "替代", "IC", 1, "USD", 1.00, 1.00)]
 gC2, _ = run(pair2, keep_lowest=True, tag="C2")
 std2, alt2 = find_row(gC2, "1ACBM01-00001"), find_row(gC2, "1ACPM02-00003")
-check(num(alt2[pc - 1]) is not None and abs(num(alt2[pc - 1]) - 1.3) < 1e-9
+check(num(alt2[pc - 1]) is not None and abs(num(alt2[pc - 1]) - 1.13) < 1e-9
       and num(std2[pc - 1]) is None,
-      f"v1.1.8：折算后 USD 仍最低（1.30 < 2.00）-> 取替代行，价格为折算后的 {num(alt2[pc - 1])}")
+      f"v1.1.8：折算后 USD 仍最低（1.13 < 2.00）-> 取替代行，价格为折算后的 {num(alt2[pc - 1])}")
 # USD 折算后反而更贵 -> 改选标准
-pair3 = [("1ACBM01-00001", "标准", "IC", 1, "CNY", 1.30, 1.30),
+pair3 = [("1ACBM01-00001", "标准", "IC", 1, "CNY", 1.13, 1.13),
          ("1ACPM02-00003", "替代", "IC", 1, "USD", 1.00, 1.00)]
 gC3, gC37 = run(pair3, keep_lowest=True, tag="C3", both=True)
 check(num(find_row(gC3, "1ACBM01-00001")[pc - 1]) is not None
       and num(find_row(gC37, "1ACBM01-00001")[pc - 1]) is None,
-      "v1.1.8：USD 折算后 1.30 = CNY 1.30（价格相同取靠前）-> 取标准行；"
+      "v1.1.8：USD 折算后 1.13 = CNY 1.13（价格相同取靠前）-> 取标准行；"
       "v1.1.7 取 USD 行")
 
 # ---------------------------------------------------------------- D
@@ -247,8 +247,8 @@ gE, gE7 = run([("1ACBM01-00001", "标准", "IC", 1, "CNY", 1.20, 1.20),
               keep_all=True, keep_lowest=True, tag="E", both=True)
 altE = find_row(gE, "1ACPM02-00003")
 altE7 = find_row(gE7, "1ACPM02-00003")
-check(num(altE[pc - 1]) is not None and abs(num(altE[pc - 1]) - 1.43) < 1e-9,
-      f"v1.1.8 未被取用的 USD 替代料单价 = {num(altE[pc - 1])}（期望 1.43，"
+check(num(altE[pc - 1]) is not None and abs(num(altE[pc - 1]) - 1.243) < 1e-9,
+      f"v1.1.8 未被取用的 USD 替代料单价 = {num(altE[pc - 1])}（期望 1.243，"
       f"说明第 10.5 步的「还原原始单价」没把它冲掉）")
 check(abs(num(altE7[pc - 1]) - 1.10) < 1e-9,
       f"v1.1.7 同一格 = {num(altE7[pc - 1])}（未折算）")
@@ -256,11 +256,11 @@ check(abs(num(altE7[pc - 1]) - 1.10) < 1e-9,
 # ---------------------------------------------------------------- F
 print()
 print("=" * 84)
-print("F. 数量缺失：金额走兜底，仍是 ×1.3")
+print("F. 数量缺失：金额走兜底，仍是 ×1.13")
 gF, _ = run([("1ACDE04-00010", "标准", "二极管", None, "USD", 1.97394, 3.94788)], tag="F")
 rF = find_row(gF, "1ACDE04-00010")
-check(num(rF[pc - 1]) is not None and abs(num(rF[pc - 1]) - 2.566122) < 1e-9,
-      f"单价 = {num(rF[pc - 1])}（期望 2.566122）")
+check(num(rF[pc - 1]) is not None and abs(num(rF[pc - 1]) - 2.2305522) < 1e-9,
+      f"单价 = {num(rF[pc - 1])}（期望 2.2305522 = 1.97394×1.13）")
 check(num(rF[ac - 1]) is not None and abs(num(rF[ac - 1]) - 3.94788 * FACTOR) < 1e-6,
       f"金额 = {num(rF[ac - 1])}（期望 {round(3.94788 * FACTOR, 6)}，数量缺失仍要折算）")
 

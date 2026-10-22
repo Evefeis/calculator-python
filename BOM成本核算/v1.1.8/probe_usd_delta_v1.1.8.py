@@ -4,7 +4,7 @@
 做法：对「原始数据」里每个文件，分别用 v1.1.7 与 v1.1.8 跑一遍 clean_single_excel
 （输出写到本目录 _usd_delta/ 下），再逐格比对数据表：
   · 币种 ≠ USD 的行：**必须完全一致**（不一致就是改坏了）
-  · 币种 = USD 的行：含税单价 / 价税合计 必须是 v1.1.7 值的 1.3 倍
+  · 币种 = USD 的行：含税单价 / 价税合计 必须是 v1.1.7 值的 1.13 倍
 
 不碰用户的任何文件。
 """
@@ -20,7 +20,7 @@ OUT = os.path.join(HERE, "_tmp_usd_delta")
 V117 = r"D:\calculator_python\pythonProject1\account_v1.1.7.py"
 V118 = r"D:\calculator_python\pythonProject1\account_v1.1.8.py"
 
-FACTOR = 1.3
+FACTOR = 1.13
 # 列位置一律按表头名找（不同模板列数不同：25/26 列模板输出 13 列，
 # 13 列模板自带「分类」列会输出 14 列，写死列号会串列）
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -143,15 +143,15 @@ def main():
                 print(f"    ❌ 非USD行第{i}行 {norm(ra[2])}: "
                       f"'列{cs}' {[ra[c - 1] for c in cs]} -> {[rb[c - 1] for c in cs]}")
 
-        # --- USD 行：必须是 1.3 倍 ---
+        # --- USD 行：必须是 1.13 倍 ---
         for i, ra, rb, cs in usd_rows:
             total_usd_rows += 1
             p_old, p_new = ra[price_c - 1], rb[price_c - 1]
             a_old, a_new = ra[amount_c - 1], rb[amount_c - 1]
-            exp_p = (m8.round_like_price(p_old * FACTOR, p_old, m8.decimals_of(p_old) + 1)
+            exp_p = (m8.round_like_price(p_old * FACTOR, p_old, m8.decimals_of(p_old) + 2)
                      if isinstance(p_old, (int, float)) else p_old)
             ok_p = same(p_new, exp_p)
-            # 硬要求：单价必须**精确**等于原值 ×1.3（修约是无损的，见 account_v1.1.8.py 第 7.5 步）
+            # 硬要求：单价必须**精确**等于原值 ×1.13（修约是无损的，见 account_v1.1.8.py 第 7.5 步）
             if isinstance(p_old, (int, float)) and isinstance(p_new, (int, float)):
                 ok_p = ok_p and abs(p_new - p_old * FACTOR) < 1e-9
             # 金额：第 10.8 步按「折算后单价 × 数量」重算；数量取输出表里的实际值
@@ -170,7 +170,7 @@ def main():
             if isinstance(a_old, (int, float)) and isinstance(a_new, (int, float)):
                 delta_amount += a_new - a_old
             print(f"    {flag} 第{i}行 {norm(ra[2]):<18} 单价 {p_old} -> {p_new}"
-                  f"（×1.3 期望 {exp_p}）  金额 {a_old} -> {a_new}")
+                  f"（×1.13 期望 {exp_p}）  金额 {a_old} -> {a_new}")
             extra = [c for c in cs if c not in (price_c, amount_c)]
             if extra:
                 print(f"        ⚠ 该行还有别的列被改动：{extra}")
@@ -189,7 +189,7 @@ def main():
         for item in bad:
             print("   ", item)
     else:
-        print("✅ 非 USD 行零差异；USD 行全部为 1.3 倍")
+        print("✅ 非 USD 行零差异；USD 行全部为 1.13 倍")
     return 0 if not bad else 1
 
 

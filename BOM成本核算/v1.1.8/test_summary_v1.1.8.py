@@ -302,7 +302,7 @@ print()
 print("=" * 84)
 print("B. 回归：不勾总览时 v1.1.8 与 v1.1.7 跑同一输入 —— 只允许 USD 行的价格变动")
 # 【v1.1.8 的两处刻意差异】
-#   ① 「币种 = USD」的行，含税单价与价税合计 ×1.3；
+#   ① 「币种 = USD」的行，含税单价与价税合计 ×1.13；
 #   ② 不勾总览时不再多写「品类」列（v1.1.7 会无条件写），列清单与 v1.1.6 一致。
 #   其余每一格（含非 USD 行的价格、编码、数量）都必须与 v1.1.7 逐格一致。
 def col_of(hdr_row, name):
@@ -385,10 +385,10 @@ for fname in ("260825-11FB20000ZA-20001.xlsx", "260907-22M7AEUICAA-20013.xlsx",
             bad_rows.append(("USD行改了别的列", i, [c + 1 for c in extra]))
         p_old, p_new = ra[pc - 1], rb[pc - 1]
         a_old, a_new = ra[ac - 1], rb[ac - 1]
-        if not (is_num(p_old) and is_num(p_new) and abs(p_new - p_old * 1.3) < 1e-9):
-            bad_rows.append(("单价不是 1.3 倍", i, (p_old, p_new)))
-        if not (is_num(a_old) and is_num(a_new) and abs(a_new - a_old * 1.3) < 1e-6):
-            bad_rows.append(("金额不是 1.3 倍", i, (a_old, a_new)))
+        if not (is_num(p_old) and is_num(p_new) and abs(p_new - p_old * 1.13) < 1e-9):
+            bad_rows.append(("单价不是 1.13 倍", i, (p_old, p_new)))
+        if not (is_num(a_old) and is_num(a_new) and abs(a_new - a_old * 1.13) < 1e-6):
+            bad_rows.append(("金额不是 1.13 倍", i, (a_old, a_new)))
     if bad_rows:
         all_same = False
         for what, i, detail in bad_rows[:5]:
@@ -404,7 +404,7 @@ for fname in ("260825-11FB20000ZA-20001.xlsx", "260907-22M7AEUICAA-20013.xlsx",
         print(f"    ❌ {fname}: 不勾总览却出现了「总览」sheet")
     wbs.close()
 check(all_same, f"{tested} 份文件：仍是 12 列、没有「品类」列与下拉、没有「总览」sheet；"
-                f"前 12 列里非 USD 行逐格一致、USD 行（{usd_touched} 行）价格恰好 ×1.3")
+                f"前 12 列里非 USD 行逐格一致、USD 行（{usd_touched} 行）价格恰好 ×1.13")
 
 # B2. 反向：同一份文件勾上总览，才该多出「品类」列 + 下拉 + 「总览」sheet
 fname = "260908-11FH10050ZA-00001.xlsx"
