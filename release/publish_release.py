@@ -25,6 +25,13 @@ ROOT = r"D:\calculator_python"
 
 # tag -> (说明文件, exe 相对路径, Release 显示名, 附件名(必须 ASCII), 是否预发布)
 MILESTONES = {
+    # ---- 2026-10-22：两条线的最新版本 ----
+    "v2.3.8-toolbox": ("release/notes/v2.3.8-toolbox.md",
+                       r"研发工具箱\v2.3.8\dist\研发工具箱_2.3.8_x64-setup.exe",
+                       "RD-Toolbox-v2.3.8-setup.exe", False),
+    "v1.1.9": ("release/notes/v1.1.9.md",
+               r"pythonProject1\dist\成本核算v1.1.9.exe",
+               "BOM-Cost-Calculator-v1.1.9.exe", False),
     "v1.1.8": ("release/notes/v1.1.8-lineA.md",
                r"pythonProject1\dist\成本核算v1.1.8.exe",
                "BOM-Cost-Calculator-v1.1.8.exe", False),
