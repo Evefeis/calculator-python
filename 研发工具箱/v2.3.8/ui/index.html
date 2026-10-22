@@ -1,0 +1,508 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>派能科技 · 研发工具箱 v2.3.8</title>
+  <link rel="stylesheet" href="app.css" />
+</head>
+<body>
+  <!-- ★ 布局：**左侧栏 152px + 右侧工作区**（Windows 桌面工具 / 多维表的结构）。
+       侧栏一列到底：品牌 → 分组导航 → 底部（使用说明 / 引擎状态）；
+       右侧工作区自上而下是 main（可滚动）+ 运行条 + 状态栏，说明弹层挂在工作区里。
+
+       ★ 排版口径（本次整治的重点，全部落在 app.css）：
+         1) 间距只用 4 的倍数：卡片之间 8px、卡片内边距 10px、卡片内相邻元素 6px；
+         2) 控件高度统一：按钮 22px（小按钮 20px）、输入框 / 下拉 22px、表单行 24px；
+         3) 卡片做「两段式」：28px 高的标题带（灰底 + 下边框）+ 独立的内容区，
+            多张卡片叠在一起时标题带在同一条水平线上，形成栏的观感；
+         4) 字号只有三档：正文 12px、说明 11px、强调 12.5px，不再到处 11.5 / 12 / 12.5 混用。 -->
+  <div class="app">
+    <!-- ==================== 侧栏 ==================== -->
+    <aside class="sidebar">
+      <div class="brand">
+        <svg class="logo-mark" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 1.6 22.4 12 12 22.4 1.6 12z" fill="#16a34a" />
+          <path d="M12 7.2 16.8 12 12 16.8 7.2 12z" fill="#fff" />
+        </svg>
+        <b>研发工具箱</b>
+        <span class="ver" id="brand-ver">v2.3.8</span>
+      </div>
+
+      <nav class="nav" id="nav">
+        <div class="nav-cap">总览</div>
+        <button class="nav-item" data-page="home">
+          <svg class="ni" viewBox="0 0 24 24">
+            <path d="M4 10.6 12 4.2l8 6.4V20a1 1 0 0 1-1 1h-4.2v-6H9.2v6H5a1 1 0 0 1-1-1z" />
+          </svg>
+          <span>首页</span>
+        </button>
+
+        <div class="nav-cap">工具</div>
+        <button class="nav-item" data-page="cost">
+          <svg class="ni" viewBox="0 0 24 24">
+            <rect x="4" y="3" width="16" height="18" rx="2" />
+            <path d="M8 7.5h8M8 12h2M12 12h2.2M16.4 12h.01M8 16h2M12 16h2.2M16.4 16h.01" />
+          </svg>
+          <span>成本核算</span>
+        </button>
+        <button class="nav-item" data-page="second">
+          <svg class="ni" viewBox="0 0 24 24">
+            <rect x="9" y="2.6" width="6" height="4.4" rx="1" />
+            <rect x="2.6" y="17" width="6" height="4.4" rx="1" />
+            <rect x="15.4" y="17" width="6" height="4.4" rx="1" />
+            <path d="M12 7v5.4M5.6 17v-4.6h12.8V17" />
+          </svg>
+          <span>二供识别</span>
+        </button>
+        <button class="nav-item" data-page="rd">
+          <svg class="ni" viewBox="0 0 24 24">
+            <path d="M3.6 4.4h16.8l-6.6 8.1v7.1l-3.6-1.9v-5.2z" />
+          </svg>
+          <span>订单清洗</span>
+        </button>
+
+        <div class="nav-cap">系统</div>
+        <button class="nav-item" data-page="settings">
+          <svg class="ni" viewBox="0 0 24 24">
+            <path d="M4 7.5h9M18.5 7.5H20M4 16.5h1.5M11 16.5h9M16 5v5M8.5 14v5" />
+          </svg>
+          <span>设置</span>
+        </button>
+      </nav>
+
+      <div class="side-foot">
+        <button class="side-btn" id="ph-help">当前工具的使用说明</button>
+        <div class="side-state" title="引擎状态">
+          <span class="dot-ok" id="side-dot"></span>
+          <span id="side-state">待机</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ==================== 工作区 ==================== -->
+    <div class="work">
+      <main>
+        <!-- ==================== 首页（总览）==================== -->
+        <section class="page hidden" id="page-home">
+          <div class="home-grid">
+            <button class="home-card" data-goto="cost">
+              <span class="hc-icon" data-icon="cost"></span>
+              <b>BOM 成本核算</b>
+              <span class="hc-desc">穿透多层 BOM，按价格库折算汇率算单套成本</span>
+            </button>
+            <button class="home-card" data-goto="second">
+              <span class="hc-icon" data-icon="second"></span>
+              <b>BOM 二供识别</b>
+              <span class="hc-desc">比对最新采购订单，判定二供并拆分</span>
+            </button>
+            <button class="home-card" data-goto="rd">
+              <span class="hc-icon" data-icon="rd"></span>
+              <b>研发订单清洗</b>
+              <span class="hc-desc">按周清洗合并各法人研发采购订单成一份报表</span>
+            </button>
+          </div>
+          <!-- 引擎没起来时的提醒（对应 Python 线首页的「找不到源码」告警条） -->
+          <div class="card alert hidden" id="home-alert">
+            <span class="al-ic">!</span>
+            <span class="muted" id="home-alert-text"></span>
+            <span class="spacer"></span>
+            <button class="btn tiny" id="home-alert-go">去设置</button>
+          </div>
+        </section>
+
+        <!-- ==================== 设置 ==================== -->
+        <section class="page hidden" id="page-settings">
+          <div class="card">
+            <div class="card-head"><h3>主题</h3></div>
+            <div class="muted">点缩略图即时切换（选择记在本机，下次启动自动恢复）。三套都是浅色底，区别在色温与主色。</div>
+            <div class="theme-row" id="theme-row">
+              <button class="theme-cell" data-theme="light">
+                <span class="tc-prev tc-light"></span>
+                <span class="tc-name">标准白</span>
+              </button>
+              <button class="theme-cell" data-theme="warm">
+                <span class="tc-prev tc-warm"></span>
+                <span class="tc-name">护眼米</span>
+              </button>
+              <button class="theme-cell" data-theme="blue">
+                <span class="tc-prev tc-blue"></span>
+                <span class="tc-name">工作台蓝</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h3>引擎与业务源码</h3>
+              <div class="btnrow">
+                <button class="btn tiny" id="set-reload">重新加载源码</button>
+                <button class="btn tiny" id="set-engine-restart">重启引擎</button>
+              </div>
+            </div>
+            <div class="muted">三个工具的源码随安装包落盘，引擎常驻；改过源码后点「重新加载」即可生效，不用重开程序。</div>
+            <div class="kv" id="set-engine"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h3>配置文件</h3>
+              <button class="btn tiny" id="set-open-cfg">打开配置目录</button>
+            </div>
+            <div class="muted">窗口尺寸、各工具上次的选择都记在这里。</div>
+            <div class="kv-inline" id="set-cfgdir"></div>
+          </div>
+        </section>
+
+        <!-- ==================== BOM 成本核算 ==================== -->
+        <section class="page" id="page-cost">
+          <!-- 卡 1 -->
+          <div class="card" data-drop="cost-bom">
+            <div class="card-head">
+              <h3><span class="step">1</span>待核算 BOM 任务中心</h3>
+              <div class="btnrow">
+                <button class="btn tiny" id="cost-add-files">添加文件…</button>
+                <button class="btn tiny" id="cost-add-dir">添加文件夹…</button>
+                <button class="btn tiny" id="cost-clear">清空</button>
+              </div>
+            </div>
+            <div class="muted">缩进式手工 BOM 自动展开 · 电池模组标准子物料全保留 · 非数字子级穿透清空</div>
+            <div class="file-list" id="cost-files"></div>
+            <div class="subcard">
+              <div class="row">
+                <label>当前文件</label>
+                <select class="inp" id="cost-file-sel" style="flex:1;max-width:none"></select>
+                <button class="btn tiny" id="cost-sheets-all">全选 Sheet</button>
+                <button class="btn tiny" id="cost-sheets-none">清空 Sheet</button>
+              </div>
+              <div class="chips" id="cost-sheets"></div>
+              <div class="row">
+                <label>列映射</label>
+                <span class="kv-inline">料号列 <b id="cost-map-code">-</b> · 单价列
+                  <b id="cost-map-price">-</b> · 金额列 <b id="cost-map-amount">-</b></span>
+              </div>
+              <details id="cost-manual">
+                <summary>手工 BOM 识别预览 —— <span class="muted" id="cost-manual-tip"></span></summary>
+                <div class="row">
+                  <span class="muted">料号列</span><select class="sel" id="cost-m-code"></select>
+                  <span class="muted">单价列</span><select class="sel" id="cost-m-price"></select>
+                  <span class="muted">金额列</span><select class="sel" id="cost-m-amount"></select>
+                </div>
+                <div class="table-wrap short" id="cost-manual-preview"></div>
+              </details>
+            </div>
+          </div>
+
+          <!-- 卡 2 -->
+          <div class="card">
+            <div class="card-head">
+              <h3><span class="step">2</span>输出保存位置与汇率看板</h3>
+              <span class="ratebox">美元汇率 USD/CNY <input class="num" id="cost-usd" value="7.20" /> 元</span>
+            </div>
+            <div class="row">
+              <label>输出目录</label>
+              <input class="inp" id="cost-out" type="text" readonly placeholder="未选择" style="flex:1;max-width:none" />
+              <button class="btn tiny" id="cost-out-pick">更改文件夹…</button>
+              <button class="btn tiny" id="cost-out-open">打开</button>
+            </div>
+            <div class="row">
+              <label>处理选项</label>
+              <label class="chk"><input type="checkbox" id="cost-keep-all" /> 保留所有含税单价</label>
+              <label class="chk"><input type="checkbox" id="cost-keep-low" /> 按最低价核算</label>
+              <label class="chk"><input type="checkbox" id="cost-summary" /> 核算总览</label>
+              <label class="chk"><input type="checkbox" id="cost-category" /> 输出品类列</label>
+            </div>
+            <p class="muted" id="cost-opt-hint"></p>
+          </div>
+
+          <!-- 卡 3 -->
+          <div class="card" data-drop="cost-db">
+            <div class="card-head">
+              <h3><span class="step">3</span>订单价格参考库矩阵</h3>
+              <div class="btnrow">
+                <button class="btn tiny" id="cost-db-add">+ 添加参考库</button>
+                <button class="btn tiny" id="cost-db-del">删除</button>
+                <button class="btn tiny" id="cost-db-up">▲ 优先</button>
+                <button class="btn tiny" id="cost-db-down">▼ 下移</button>
+                <button class="btn tiny" id="cost-db-import">导入旧配置</button>
+              </div>
+            </div>
+            <div class="muted">按从上到下优先级穿透匹配 · 参考库里带 USD/$ 的价按「×汇率 ×1.13」折算</div>
+            <div class="table-wrap short" id="cost-db-table"></div>
+            <div class="row">
+              <label>选中库微调</label>
+              <span class="muted">工作表</span><select class="sel" id="cost-db-sheet"></select>
+              <span class="muted">料号列</span><select class="sel" id="cost-db-code"></select>
+              <span class="muted">价格列</span><select class="sel" id="cost-db-price"></select>
+            </div>
+            <details id="cost-db-sample-box">
+              <summary>表格样本数据透视 —— <span class="muted" id="cost-db-sample-info"></span></summary>
+              <div class="table-wrap short" id="cost-db-sample"></div>
+            </details>
+          </div>
+
+          <!-- 卡 4 / 5：**结果预览在上、运行日志在下**（预览是干活时最常盯的，先给位置） -->
+          <div class="log-preview">
+            <div class="card">
+              <div class="card-head">
+                <h3><span class="step">4</span>结果预览</h3>
+                <span class="hint" id="cost-prev-file"></span>
+                <span class="hint" id="cost-prev-info"></span>
+              </div>
+              <div id="cost-prev-sheets" class="kv"></div>
+              <div class="legend" id="cost-legend"></div>
+              <div class="table-wrap" id="cost-preview">
+                <p class="muted">核算完成后自动读回输出文件预览（预览读的就是导出的那个文件）。</p>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-head"><h3><span class="step">5</span>运行日志</h3>
+                <button class="btn tiny" id="cost-log-clear">清空</button></div>
+              <pre class="log" id="cost-log"></pre>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== BOM 二供识别 ==================== -->
+        <section class="page hidden" id="page-second">
+          <!-- 卡 1 -->
+          <div class="card" data-drop="sec-bom">
+            <div class="card-head">
+              <h3><span class="step">1</span>待识别 BOM</h3>
+              <div class="btnrow">
+                <button class="btn tiny" id="sec-add-boms">浏览文件…</button>
+                <button class="btn tiny" id="sec-add-bom-dir">添加目录</button>
+                <button class="btn tiny" id="sec-clear-boms">清空</button>
+              </div>
+            </div>
+            <div class="muted">输出：硬件 · 非硬件 · 总览 三张 sheet</div>
+            <div class="file-list" id="sec-boms"></div>
+          </div>
+
+          <!-- 卡 2 -->
+          <div class="card" data-drop="sec-db">
+            <div class="card-head">
+              <h3><span class="step">2</span>采购订单数据库</h3>
+              <div class="btnrow">
+                <button class="btn tiny" id="sec-add-dbs">+ 添加订单表</button>
+                <button class="btn tiny" id="sec-add-db-dir">添加目录</button>
+                <button class="btn tiny" id="sec-del-db">删除</button>
+                <button class="btn tiny" id="sec-db-up">▲ 优先</button>
+                <button class="btn tiny" id="sec-db-down">▼ 下移</button>
+                <button class="btn tiny" id="sec-import">导入旧配置</button>
+              </div>
+            </div>
+            <div class="muted">自上而下为优先级 · 订单库用最新一期（判定二供靠「下单日期」）</div>
+            <div class="table-wrap short" id="sec-dbs"></div>
+            <div class="row">
+              <label>选中行微调</label>
+              <span class="muted">料号列</span><select class="sel" id="sec-c-code"></select>
+              <span class="muted">供应商列</span><select class="sel" id="sec-c-sup"></select>
+              <span class="muted">日期列</span><select class="sel" id="sec-c-date"></select>
+            </div>
+            <details id="sec-sample-box">
+              <summary>订单表样本数据透视 —— <span class="muted" id="sec-sample-info"></span></summary>
+              <div class="table-wrap short" id="sec-sample"></div>
+            </details>
+          </div>
+
+          <!-- 卡 3 -->
+          <div class="card">
+            <div class="card-head">
+              <h3><span class="step">3</span>输出设置</h3>
+              <label class="chk"><input type="checkbox" id="sec-suffix" checked /> 加 _二供拆分 后缀</label>
+            </div>
+            <div class="row">
+              <label>输出目录</label>
+              <input class="inp" id="sec-out" type="text" readonly placeholder="未选择" style="flex:1;max-width:none" />
+              <button class="btn tiny" id="sec-out-pick">更改文件夹…</button>
+              <button class="btn tiny" id="sec-out-open">打开</button>
+            </div>
+          </div>
+
+          <!-- 卡 4 / 5：**结果预览在上、运行日志在下** -->
+          <div class="log-preview">
+            <div class="card">
+              <div class="card-head">
+                <h3><span class="step">4</span>结果预览</h3>
+                <span class="hint" id="sec-prev-name"></span>
+                <span class="hint" id="sec-prev-info"></span>
+              </div>
+              <div id="sec-prev-files" class="kv"></div>
+              <div id="sec-prev-sheets" class="kv"></div>
+              <div class="legend" id="sec-legend"></div>
+              <div class="table-wrap" id="sec-preview">
+                <p class="muted">识别完成后自动读回输出文件预览（硬件 / 非硬件 / 总览 可点上方切换）。</p>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-head"><h3><span class="step">5</span>运行日志</h3>
+                <button class="btn tiny" id="sec-log-clear">清空</button></div>
+              <pre class="log" id="sec-log"></pre>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== 研发订单清洗 ==================== -->
+        <section class="page hidden" id="page-rd">
+          <div class="card" data-drop="rd-src">
+            <div class="card-head">
+              <h3><span class="step">1</span>选择文件与输出目录</h3>
+            </div>
+            <p class="muted">选文件（<b>可多选</b>，一周内各法人的订单表会合并成一份） → 引擎清洗 → 导出 xlsx（末列空白「交期」+ 全表黑框）→ 回读校验 → 预览。</p>
+            <!-- 输入框与按钮口径对齐成本页 / 二供页（.inp + .btn.tiny），三页操作区长一样 -->
+            <div class="row">
+              <label>源文件</label>
+              <input class="inp" id="rd-src" type="text" readonly placeholder="未选择" style="flex:1;max-width:none" />
+              <button class="btn tiny hidden" id="rd-src-clear">清空</button>
+              <button class="btn tiny" id="rd-pick-dir">添加目录</button>
+              <button class="btn tiny" id="rd-pick-src">选择…</button>
+            </div>
+            <!-- 已选文件清单（与成本页同一个 .file-list 组件）：多选后必须能一眼看清
+                 到底是哪几份被合并 —— 只看输入框里那行会被省略号吃掉 -->
+            <div class="file-list hidden" id="rd-src-list"></div>
+            <div class="row">
+              <label>输出目录</label>
+              <input class="inp" id="rd-out" type="text" readonly placeholder="未选择" style="flex:1;max-width:none" />
+              <button class="btn tiny" id="rd-pick-out">更改文件夹…</button>
+            </div>
+            <!-- 取数时间窗：业务源码 `filter_by_date()` 里原本写死「今天-7 ~ 今天」，
+                 起点跟星期几无关。这里把起点交出来，默认「上周一 ~ 今天」，
+                 行尾那句 hint 会写出**真正会用**的那一段（含首尾天数），不用自己算 -->
+            <div class="row">
+              <label>取数范围</label>
+              <select class="inp" id="rd-date-mode">
+                <option value="last-mon">上周一 ~ 今天（默认）</option>
+                <option value="this-mon">本周一 ~ 今天</option>
+                <option value="two-mon">两周前周一 ~ 今天</option>
+                <option value="rolling">滚动 7 天（今天-7 ~ 今天）</option>
+                <option value="custom">自定义…</option>
+              </select>
+              <span class="daterange hidden" id="rd-date-custom">
+                <input class="inp" id="rd-date-from" type="date" />
+                <span class="muted">~</span>
+                <input class="inp" id="rd-date-to" type="date" />
+              </span>
+              <span class="hint" id="rd-date-hint"></span>
+            </div>
+          </div>
+
+          <!-- ===== 按供应商拆分导出（原版 v2.3.1 起的卡 3「账套按序合并 · 一供一表」）=====
+               必须有：清洗完成后列出全部供应商（默认全选），勾选后一键导出每个供应商一张表 -->
+          <div class="card">
+            <div class="card-head">
+              <h3><span class="step">2</span>按供应商拆分导出</h3>
+              <span class="hint">账套按序合并 · 一供一表</span>
+              <button class="btn tiny primary" id="rd-sup-export" disabled>按供应商导出</button>
+            </div>
+            <div class="row">
+              <label>选择供应商</label>
+              <!-- 多选下拉：**页内向下展开**（对齐原版 v2.3.7 的改版）——
+                   展开区在卡片内部占满整卡宽度、把下面的卡片推下去；不用浮层，
+                   浮层既会被 .card 的 overflow:hidden 裁掉，也会盖住结果预览 -->
+              <div class="ms" id="rd-sup-ms">
+                <button class="ms-btn" id="rd-sup-btn" disabled>请先清洗数据</button>
+              </div>
+              <span class="hint" id="rd-sup-hint">（清洗完成后列出全部供应商，默认全选）</span>
+            </div>
+            <!-- 展开区：与 .row 平级，所以能占满整卡宽度 -->
+            <div class="ms-panel hidden" id="rd-sup-panel">
+              <input class="inp" id="rd-sup-search" type="text" placeholder="搜索供应商…" />
+              <div class="ms-bar">
+                <button class="btn tiny" id="rd-sup-all">全选</button>
+                <button class="btn tiny" id="rd-sup-none">清空</button>
+                <span class="ms-note" id="rd-sup-note"></span>
+                <button class="btn tiny primary" id="rd-sup-ok">确定</button>
+              </div>
+              <div class="ms-list" id="rd-sup-list"></div>
+            </div>
+          </div>
+
+          <div class="card hidden" id="rd-check-card">
+            <details>
+              <summary>导出校验 —— <span class="hint" id="rd-check-sum"></span></summary>
+              <ul class="checklist" id="rd-check"></ul>
+            </details>
+          </div>
+
+          <!-- **结果预览在上、运行日志在下** -->
+          <div class="log-preview">
+            <div class="card">
+              <div class="card-head">
+                <h3><span class="step">3</span>结果预览</h3>
+                <span class="hint" id="rd-prev-info"></span>
+              </div>
+              <div id="rd-prev-sheets" class="kv"></div>
+              <div class="legend" id="rd-legend"></div>
+              <div class="table-wrap" id="rd-preview">
+                <p class="muted">导出完成后自动读回文件预览（预览读的就是导出的那个文件）。</p>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-head"><h3><span class="step">4</span>运行日志</h3><button class="btn tiny" id="log-clear">清空</button></div>
+              <pre class="log" id="rd-log"></pre>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <!-- 吸底运行条（成本核算页专用；放在 main 外面才不会盖住滚动内容） -->
+      <div class="runbar hidden" id="cost-runbar">
+        <div class="progress"><div class="bar" id="cost-bar"></div></div>
+        <div class="runbar-row">
+          <span class="muted" id="cost-status">就绪</span>
+          <span class="spacer"></span>
+          <button class="btn" id="cost-open-out">打开输出目录</button>
+          <button class="btn danger hidden" id="cost-cancel">取消</button>
+          <button class="btn primary" id="cost-run">▶ 开始成本核算</button>
+        </div>
+      </div>
+
+      <!-- 吸底运行条（二供识别页专用） -->
+      <div class="runbar hidden" id="second-runbar">
+        <div class="progress"><div class="bar" id="sec-bar"></div></div>
+        <div class="runbar-row">
+          <span class="muted" id="sec-status">就绪</span>
+          <span class="spacer"></span>
+          <button class="btn" id="sec-open-out">打开输出目录</button>
+          <button class="btn danger hidden" id="sec-cancel">取消</button>
+          <button class="btn primary" id="sec-run">▶ 开始识别二供</button>
+        </div>
+      </div>
+
+      <!-- 吸底运行条（研发订单清洗页专用）—— 三页的操作区口径统一：进度 + 状态 + 主按钮 -->
+      <div class="runbar hidden" id="rd-runbar">
+        <div class="progress"><div class="bar" id="rd-bar"></div></div>
+        <div class="runbar-row">
+          <span class="muted" id="rd-pct">等待开始</span>
+          <span class="spacer"></span>
+          <span class="hint" id="rd-hint"></span>
+          <button class="btn" id="rd-open">打开结果目录</button>
+          <button class="btn primary" id="rd-run">▶ 开始清洗</button>
+        </div>
+      </div>
+
+      <footer class="statusbar">
+        <span id="status">就绪</span>
+        <span class="spacer"></span>
+        <span id="app-info"></span>
+      </footer>
+
+      <!-- 「说明」弹层（内容随当前工具切换，点面板外关闭） -->
+      <div class="help-pop hidden" id="help-pop">
+        <div class="hp-head">
+          <b id="hp-title"></b>
+          <button class="hp-x" id="hp-close">✕</button>
+        </div>
+        <p class="muted" id="hp-desc"></p>
+        <ul class="hp-list" id="hp-list"></ul>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+  <script src="page_rd.js"></script>
+  <script src="page_cost.js"></script>
+  <script src="page_second.js"></script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+[[permission]]
+identifier = "allow-commands"
+description = "Enables app commands"
+commands.allow = [
+    "cmd_app_info",
+    "cmd_pick_input_file",
+    "cmd_pick_input_files",
+    "cmd_pick_dir",
+    "cmd_open_folder",
+    "cmd_engine_start",
+    "cmd_engine_call",
+    "cmd_engine_cancel",
+    "cmd_engine_status",
+    "cmd_engine_stop",
+    "cmd_quit"
+]
