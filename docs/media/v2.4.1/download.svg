@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="236" height="36" viewBox="0 0 236 36">
+  <rect width="236" height="36" rx="8" fill="#1262ce"/>
+  <path d="M21 9v13m-5-5 5 5 5-5M14 24v3h14v-3" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <text x="130.0" y="23" text-anchor="middle" font-family="Segoe UI,Microsoft YaHei,sans-serif" font-size="15" font-weight="600" fill="white">下载 Windows x64 版</text>
+</svg>

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="125" height="36" viewBox="0 0 125 36">
+  <rect width="125" height="36" rx="8" fill="#263750"/>
+  <path d="M14 11h15v15H14zM18 11v15M21 16h5" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <text x="74.5" y="23" text-anchor="middle" font-family="Segoe UI,Microsoft YaHei,sans-serif" font-size="15" font-weight="600" fill="white">快速上手</text>
+</svg>
