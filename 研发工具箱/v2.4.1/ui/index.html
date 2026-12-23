@@ -1,0 +1,731 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>派能科技 · 研发采购工具箱</title>
+  <link rel="stylesheet" href="app.css" />
+  <link rel="stylesheet" href="project_register.css" />
+  <link rel="stylesheet" href="home_workbench.css" />
+</head>
+<body>
+  <!-- ★ 布局：**左侧栏 152px + 右侧工作区**（Windows 桌面工具 / 多维表的结构）。
+       侧栏一列到底：品牌 → 分组导航 → 底部（使用说明 / 引擎状态）；
+       右侧工作区自上而下是 main（可滚动）+ 运行条 + 状态栏，说明弹层挂在工作区里。
+
+       ★ 排版口径（本次整治的重点，全部落在 app.css）：
+         1) 间距只用 4 的倍数：卡片之间 8px、卡片内边距 10px、卡片内相邻元素 6px；
+         2) 控件高度统一：按钮 22px（小按钮 20px）、输入框 / 下拉 22px、表单行 24px；
+         3) 卡片做「两段式」：28px 高的标题带（灰底 + 下边框）+ 独立的内容区，
+            多张卡片叠在一起时标题带在同一条水平线上，形成栏的观感；
+         4) 字号只有三档：正文 12px、说明 11px、强调 12.5px，不再到处 11.5 / 12 / 12.5 混用。 -->
+  <div class="app">
+    <header class="titlebar" data-tauri-drag-region aria-label="窗口标题栏">
+      <button class="sidebar-toggle titlebar-sidebar-toggle" id="sidebar-toggle" aria-controls="app-sidebar" aria-label="收起侧栏" aria-expanded="true" title="收起侧栏"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><rect class="toggle-panel" x="4.5" y="5.5" width="5.5" height="13" rx="1.5"/><path class="toggle-divider" d="M10.5 4v16"/><g class="toggle-state-expanded"><path d="m16.5 9-3 3 3 3"/></g><g class="toggle-state-collapsed"><path d="m12.5 9 3 3-3 3"/></g></svg></button>
+      <div class="titlebar-spacer" data-tauri-drag-region></div>
+      <button class="titlebar-btn pin" id="window-pin" title="置顶窗口" aria-label="置顶窗口" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="m16 3 5 5-4 1-4 5-1 4-2-2-4 4-2-2 4-4-2-2 4-1 5-4z"/></svg></button>
+      <button class="titlebar-btn" id="window-minimize" title="最小化" aria-label="最小化"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+      <button class="titlebar-btn" id="window-maximize" title="最大化" aria-label="最大化"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1"/></svg></button>
+      <button class="titlebar-btn close" id="window-close" title="关闭" aria-label="关闭"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+    </header>
+    <div class="app-body">
+    <!-- ==================== 侧栏 ==================== -->
+    <aside class="sidebar" id="app-sidebar">
+      <div class="brand">
+        <span class="brand-logo brand-art" role="img" aria-label="派能科技 PYLONTECH" title="派能科技"><img src="assets/pylontech-logo.png" alt=""><img class="brand-night-word" src="assets/pylontech-logo.png" alt="" aria-hidden="true"></span>
+      </div>
+
+      <nav class="nav" id="nav">
+        <div class="nav-cap">总览</div>
+        <button class="nav-item" data-page="home">
+          <svg class="ni" viewBox="0 0 24 24"><g class="nav-glyph-outline">
+            <path d="M4 10.6 12 4.2l8 6.4V20a1 1 0 0 1-1 1h-4.2v-6H9.2v6H5a1 1 0 0 1-1-1z" />
+          </g><g class="nav-glyph-filled" aria-hidden="true"><path fill-rule="evenodd" d="M3 10 12 2.8 21 10v10a2 2 0 0 1-2 2h-4.8v-7H9.8v7H5a2 2 0 0 1-2-2Z"/></g></svg>
+          <span>首页</span>
+        </button>
+
+        <button class="nav-item" data-page="projects">
+          <svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><g class="nav-glyph-outline"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M9 8h7M9 12h7M9 16h5"/><circle cx="6.5" cy="8" r=".6"/><circle cx="6.5" cy="12" r=".6"/><circle cx="6.5" cy="16" r=".6"/></g><g class="nav-glyph-filled" aria-hidden="true"><path fill-rule="evenodd" d="M6 3h12a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3ZM5.5 7v2h2V7Zm3.5 0v2h8V7ZM5.5 11v2h2v-2Zm3.5 0v2h8v-2Zm-3.5 4v2h2v-2Zm3.5 0v2h5v-2Z"/></g></svg>
+          <span>项目管理</span>
+        </button>
+
+        <div class="nav-cap">工具</div>
+        <button class="nav-item" data-page="cost">
+          <svg class="ni" viewBox="0 0 24 24"><g class="nav-glyph-outline">
+            <rect x="4" y="3" width="16" height="18" rx="2" />
+            <path d="M8 7.5h8M8 12h2M12 12h2.2M16.4 12h.01M8 16h2M12 16h2.2M16.4 16h.01" />
+          </g><g class="nav-glyph-filled" aria-hidden="true"><path fill-rule="evenodd" d="M6 2h12a3 3 0 0 1 3 3v14a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V5a3 3 0 0 1 3-3ZM7 6v3h10V6Zm0 7v2h2v-2Zm4 0v2h2v-2Zm4 0v2h2v-2Zm-8 4v2h2v-2Zm4 0v2h2v-2Zm4 0v2h2v-2Z"/></g></svg>
+          <span>成本核算</span>
+        </button>
+        <button class="nav-item" data-page="lead">
+          <svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><g class="nav-glyph-outline"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></g><g class="nav-glyph-filled"><path fill-rule="evenodd" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm-1 4v6.6l4.8 2.8 1-1.7-3.8-2.2V6Z"/></g></svg>
+          <span>物料交期</span>
+        </button>
+        <button class="nav-item" data-page="second">
+          <svg class="ni" viewBox="0 0 24 24"><g class="nav-glyph-outline">
+            <rect x="9" y="2.6" width="6" height="4.4" rx="1" />
+            <rect x="2.6" y="17" width="6" height="4.4" rx="1" />
+            <rect x="15.4" y="17" width="6" height="4.4" rx="1" />
+            <path d="M12 7v5.4M5.6 17v-4.6h12.8V17" />
+          </g><g class="nav-glyph-filled" aria-hidden="true"><rect x="8" y="2" width="8" height="6" rx="1.6"/><rect x="2" y="16" width="8" height="6" rx="1.6"/><rect x="14" y="16" width="8" height="6" rx="1.6"/><path d="M12 7v5H6v5m6-5h6v5" fill="none" stroke="currentColor" stroke-width="2"/></g></svg>
+          <span>二供识别</span>
+        </button>
+        <button class="nav-item" data-page="rd">
+          <svg class="ni" viewBox="0 0 24 24"><g class="nav-glyph-outline">
+            <path d="M3.6 4.4h16.8l-6.6 8.1v7.1l-3.6-1.9v-5.2z" />
+          </g><g class="nav-glyph-filled" aria-hidden="true"><path d="M3 3h18v3l-7 8v7l-4-2v-5L3 6Z"/></g></svg>
+          <span>订单清洗</span>
+        </button>
+
+        <div class="nav-cap">系统</div>
+        <button class="nav-item" data-page="settings">
+          <svg class="ni" viewBox="0 0 24 24"><g class="nav-glyph-outline">
+            <path d="M4 7.5h9M18.5 7.5H20M4 16.5h1.5M11 16.5h9M16 5v5M8.5 14v5" />
+          </g><g class="nav-glyph-filled" aria-hidden="true"><path d="M3 6h18v2H3Zm0 10h18v2H3Z"/><rect x="13" y="3" width="6" height="8" rx="2"/><rect x="5" y="13" width="6" height="8" rx="2"/></g></svg>
+          <span>设置</span>
+        </button>
+      </nav>
+
+      <div class="side-foot">
+        <button class="side-btn" id="ph-help">当前工具的使用说明</button>
+        <div class="side-state" title="引擎状态">
+          <span class="dot-ok" id="side-dot"></span>
+          <span id="side-state">待机</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ==================== 工作区 ==================== -->
+    <div class="work">
+      <main>
+        <!-- ==================== 首页（总览）==================== -->
+        <section class="page hidden project-home" id="page-home">
+<header class="page-heading dashboard-heading library-heading project-heading">
+  <div><span class="eyebrow">研发采购 · 项目跟进</span><h1>负责项目</h1><p>项目阶段与采购事项</p></div>
+  <span class="engine-chip pending" id="home-engine"><i></i><span>引擎连接中</span></span>
+</header>
+<section class="planner-card" aria-label="项目管理">
+  <div class="planner-main-tools">
+    <div class="planner-tabs" role="tablist" aria-label="项目视图"><button role="tab" aria-selected="true" data-planner-view="list">项目清单</button><button role="tab" aria-selected="false" data-planner-view="todo">采购待办</button></div>
+    <span class="planner-save-state" id="planner-save-state" role="status">已保存</span>
+    <button class="btn tiny" id="planner-add-project">＋ 新增项目</button>
+    <button class="btn tiny primary" id="planner-export-original">↓ 导出标记项目</button>
+  </div>
+  <div class="planner-filter-tools">
+    <input class="inp" type="search" id="planner-search" placeholder="搜索项目或采购任务" aria-label="搜索项目或采购任务">
+    <select class="sel" id="planner-line" aria-label="产品线筛选"><option value="">全部产品线</option></select>
+    <select class="sel" id="planner-status" aria-label="状态筛选"><option value="">全部状态</option><option>未开始</option><option>进行中</option><option>待更新</option><option>待确认</option><option>已完成</option><option>已暂停</option><option>已转产</option></select>
+    <label class="planner-only"><input type="checkbox" id="planner-only-open">仅显示未完成</label>
+    <span class="spacer"></span><button class="btn tiny" id="planner-mark-filtered">标记筛选项目</button>
+  </div>
+  <div id="planner-view" class="planner-scroll" tabindex="0" aria-label="项目清单"></div>
+  <div class="planner-foot"><span id="planner-count"></span><button id="planner-clear-marks">清空标记</button><span class="spacer"></span><span>绿色：进行中　黄色：待更新　红色：已暂停或转产</span></div>
+</section>
+  <div class="project-table-wrap project-data-source" aria-hidden="true"><table class="project-table"><thead><tr><th>产品线</th><th>项目名称</th><th>节点（已通过）</th><th>采购需关注事项</th></tr></thead><tbody>
+    <tr><td>家储</td><td>售后电池项目</td><td>TR5</td><td>—</td></tr>
+    <tr><td>家储</td><td>FH3-V2</td><td>已暂停</td><td>—</td></tr>
+    <tr><td>家储</td><td>FH-PLUS-AU</td><td>TR5</td><td>项目暂停</td></tr>
+    <tr><td>家储</td><td>FH-PLUS-EU</td><td>TR5</td><td>二供验证中，待转产流程识别进度</td></tr>
+    <tr><td>家储</td><td>16KW低压产品</td><td>已转产</td><td>—</td></tr>
+    <tr><td>家储</td><td>Fidus MAX（20度电）</td><td>TR4</td><td>5000套生产中，预计11月生产结束</td></tr>
+    <tr><td>家储</td><td>Fidus 美标（2.0、16KW）</td><td>TR4</td><td>美标2.0：700+460，已生产完成；美标16度电：700，已生产完成</td></tr>
+    <tr><td>家储</td><td>秘鲁电气柜开发</td><td>TR4</td><td>暂无</td></tr>
+    <tr><td>家储</td><td>FH3X-ACC定制</td><td>海鹏委外</td><td>暂无</td></tr>
+    <tr><td>通讯</td><td>BP48100</td><td>TR5</td><td>挂起，无订单</td></tr>
+    <tr><td>通讯</td><td>ES48100</td><td>TR5</td><td>挂起，无订单</td></tr>
+    <tr><td>通讯</td><td>BTV2</td><td>TR4</td><td>暂无</td></tr>
+    <tr><td>通讯</td><td>BP48100-BX项目</td><td>TR3</td><td>TR4评审准备，预计11月上旬开始评审流程</td></tr>
+    <tr><td>通讯</td><td>BP48150-BX项目</td><td>已暂停</td><td>—</td></tr>
+    <tr><td>通讯</td><td>TeleEssCube一体柜-平台项目</td><td>TR4</td><td>暂无</td></tr>
+    <tr><td>智创</td><td>NE3S-I三相机</td><td>TR3</td><td>V2样机请购已释放，待订单完成确认预计交期</td></tr>
+    <tr><td>智创</td><td>NE3S-I单相机ISP</td><td>TR3</td><td>V2样机请购已释放，待订单完成确认预计交期</td></tr>
+    <tr><td>智创</td><td>NE3S-B</td><td>TR3</td><td>V2样机请购已释放，待订单完成确认预计交期</td></tr>
+    <tr><td>智创</td><td>NE3S采集棒</td><td>TR3</td><td>V1样机回料中，部分 Wi-Fi 模块交期较长，核心物料需研发下次提前约两个月备货</td></tr>
+    <tr><td>智创</td><td>SLH8000</td><td>TR4A</td><td>设计降本工作启动，部分替代料责任采购报价收集中，预计本周功率器件二供价格调研完成</td></tr>
+    <tr><td>工商</td><td>M9集装箱（0.25P&amp;0.5P）、主控国内</td><td>TR3</td><td>样机测试中</td></tr>
+    <tr><td>工商</td><td>M9集装箱（0.25P&amp;0.5P）、主控海外</td><td>TR3</td><td>大规模火烧实验中</td></tr>
+    <tr><td>工商</td><td>M9模块（588&amp;601）</td><td>TR4A</td><td>订单准备</td></tr>
+    <tr><td>工商</td><td>M1D柜、主控、模块</td><td>TR4A</td><td>二供验证查漏补缺中</td></tr>
+    <tr><td>工商</td><td>L260混逆 欧标</td><td>TR3</td><td>暂无</td></tr>
+    <tr><td>工商</td><td>L260混逆 东南亚</td><td>TR4A</td><td>暂无</td></tr>
+    <tr><td>工商</td><td>L260混逆 高性价比版</td><td>立项</td><td>刚立项，待需求拆解和关键元器件选型</td></tr>
+    <tr><td>工商</td><td>L260欧标V2版本开发</td><td>立项</td><td>刚立项，待需求拆解和关键元器件选型</td></tr>
+    <tr><td>工商</td><td>日本市场2MW/8MWh项目-L417</td><td>TR3</td><td>二供储备验证中，预计TR4输出验证结果</td></tr>
+    <tr><td>工商</td><td>GB 125kW&amp;250kW/522kW</td><td>TR5</td><td>暂无</td></tr>
+    <tr><td>工商</td><td>IEC 125kW&amp;250kW/522kW</td><td>TR4A</td><td>二供验证查漏补缺中</td></tr>
+    <tr><td>工商</td><td>IEC 250kW/522kWh 工商业储能系统技术开发平台</td><td>立项</td><td>刚立项，待需求拆解和关键元器件选型</td></tr>
+  </tbody></table></div>
+<details class="planner-learning"><summary>储能学习资料 <span>2 份资料</span></summary><section class="home-learning-section">
+  <div class="library-section-heading"><h2>储能学习资料</h2><span>2 份资料 · 71 页</span></div>
+  <div class="learning-grid">
+    <article class="learning-book learning-book-compact"><div class="library-cover basics-cover"><img src="assets/learning-basics.png" alt="采购看得懂的储能入门图解封面" width="600" height="849"><span class="library-page-count">46 页</span></div><div class="book-copy"><span class="book-meta">基础认识</span><h3>采购看得懂的储能入门图解</h3><p>认识电池、逆变器与电表，理解储能系统组成。</p><div class="book-foot"><span class="muted">PDF</span><button class="btn" data-learning="basics" aria-label="打开《采购看得懂的储能入门图解》">打开阅读</button></div></div></article>
+    <article class="learning-book learning-book-compact"><div class="library-cover scenes-cover"><img src="assets/learning-scenes.png" alt="储能应用场景与产品拆解图册封面" width="600" height="425"><span class="library-page-count">25 页</span></div><div class="book-copy"><span class="book-meta">场景与产品</span><h3>储能应用场景与产品拆解图册</h3><p>了解家用、工商业及电网储能的应用和结构。</p><div class="book-foot"><span class="muted">PDF</span><button class="btn" data-learning="scenes" aria-label="打开《储能应用场景与产品拆解图册》">打开阅读</button></div></div></article>
+  </div>
+</section></details>
+          <!-- 引擎没起来时的提醒（对应 Python 线首页的「找不到源码」告警条） -->
+          <div class="card alert hidden" id="home-alert">
+            <span class="al-ic">!</span>
+            <span class="muted" id="home-alert-text"></span>
+            <span class="spacer"></span>
+            <button class="btn tiny" id="home-alert-go">去设置</button>
+          </div>
+        </section>
+
+        <dialog id="planner-dialog" class="planner-dialog" aria-labelledby="planner-editor-title">
+          <form id="planner-editor">
+            <header><div><small id="planner-editor-context"></small><h2 id="planner-editor-title">编辑项目</h2></div><button type="button" id="planner-editor-close" aria-label="关闭编辑">×</button></header>
+            <div class="planner-editor-body">
+              <label><span>名称</span><input name="name" required maxlength="250" autocomplete="off"></label>
+              <label data-project-only><span>项目经理</span><input name="manager" maxlength="100" autocomplete="off" placeholder="填写项目经理"></label>
+              <div class="planner-form-pair" data-project-only><label><span>产品线</span><input name="productLine" maxlength="80" list="planner-lines-list"></label><label><span>已通过阶段</span><select name="stage"><option>立项</option><option>TR1</option><option>TR2</option><option>TR3</option><option>TR4</option><option>TR4A</option><option>TR5</option><option>转产</option><option>TR6</option></select></label></div>
+              <label><span>状态</span><select name="status"><option>未开始</option><option>进行中</option><option>待更新</option><option>待确认</option><option>已完成</option><option>已暂停</option><option>已转产</option></select></label>
+              <label><span>采购事项 / 备注</span><textarea name="notes" rows="6" maxlength="10000"></textarea></label>
+              <p id="planner-editor-error" role="alert"></p>
+            </div>
+            <footer><button class="btn danger tiny hidden" type="button" id="planner-delete-task">删除任务</button><button class="btn tiny hidden" type="button" id="planner-add-task">＋ 采购任务</button><span class="spacer"></span><button class="btn" type="button" id="planner-editor-cancel">取消</button><button class="btn primary" type="submit">保存</button></footer>
+          </form>
+        </dialog>
+        <datalist id="planner-lines-list"><option>家储</option><option>通讯</option><option>智创</option><option>工商</option></datalist>
+        <datalist id="planner-stages-list"><option>立项</option><option>TR1</option><option>TR2</option><option>TR3</option><option>TR4</option><option>TR4A</option><option>TR5</option><option>转产</option><option>TR6</option></datalist>
+
+        <!-- ==================== 设置 ==================== -->
+        <section class="page hidden" id="page-settings">
+          <header class="page-heading"><div><h1>设置</h1><p>外观与应用信息</p></div></header>
+          <div class="card preferences-list">
+            <button class="preference-row" id="set-theme"><span class="preference-icon">☼</span><span>主题</span><span class="preference-value" id="theme-summary">浅色</span><svg class="row-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+            <button class="preference-row" id="set-about"><span class="preference-icon">ⓘ</span><span>关于</span><span class="preference-value">研发采购工具箱</span><svg class="row-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+          </div>
+        </section>
+
+        <section class="page hidden" id="page-theme">
+          <header class="page-heading about-heading"><button class="btn about-back" id="theme-back" aria-label="返回设置"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6"/></svg></button><h1>主题</h1><span class="spacer"></span><button class="btn tiny" id="theme-reset">恢复默认</button></header>
+          <div class="theme-layout"><aside><div class="card theme-preview" aria-label="当前主题效果预览">
+            <div class="mini-window"><div class="mini-rail"><i></i><i></i><i></i></div><div class="mini-content"><b>研发采购工作台</b><div class="mini-cards"><div><small>成本核算</small><strong>128</strong><span></span></div><div><small>二供识别</small><strong>86%</strong><span></span></div></div><div class="mini-table"><i></i><i></i><i></i></div><button tabindex="-1" aria-hidden="true">开始处理</button></div></div>
+          </div>
+          <div class="theme-note"><strong>实时预览</strong><span id="appearance-feedback" role="status"></span></div></aside><div class="theme-controls">
+          <h3 class="preference-label mi-theme-heading"><span class="mi-theme-heading-left"><svg class="section-glyph" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><span>主题模式</span></span><button type="button" class="mi-sunmoon-toggle" id="mi-sunmoon-toggle" aria-label="快速切换日夜模式" title="快速切换日夜模式"><span class="mi-sunmoon-knob"><svg viewBox="0 0 24 24" aria-hidden="true"><defs><mask id="mi-moon-mask"><rect width="24" height="24" fill="white"/><circle class="mi-moon-cut" cx="16.5" cy="8.5" r="6" fill="black"/></mask></defs><circle cx="12" cy="12" r="5.5" fill="currentColor" mask="url(#mi-moon-mask)"/><g class="mi-sun-rays" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g></svg></span></button></h3>
+          <div class="card preferences-list">
+            <button class="preference-row" data-mode="auto"><svg class="preference-icon mode-glyph" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor"/></svg><span>自动</span><span class="preference-value">跟随系统</span><span class="selection-check"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4 10-10"/></svg></span></button>
+            <button class="preference-row" data-mode="light"><svg class="preference-icon mode-glyph" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><span>浅色</span><span class="selection-check"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4 10-10"/></svg></span></button>
+            <button class="preference-row" data-mode="dark"><svg class="preference-icon mode-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 15.5A9 9 0 0 1 8.5 4 9 9 0 1 0 20 15.5Z"/></svg><span>深色</span><span class="selection-check"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4 10-10"/></svg></span></button>
+          </div>
+          <h3 class="preference-label preference-section-heading"><span><svg class="section-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 1-3.7 1.5 1.5 0 0 1 1-2.7h2A4 4 0 0 0 21 11a9 9 0 0 0-9-8Z"/><circle cx="7.5" cy="10" r=".6"/><circle cx="11" cy="6.5" r=".6"/><circle cx="16" cy="8" r=".6"/></svg><span>主题色彩</span></span><button class="icon-reset" id="theme-color-reset" aria-label="重置主题色"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.8 10.6A7.1 7.1 0 1 0 12 6.7H10m3.7 3.8L9.9 6.7l3.8-3.8"/></svg></button></h3>
+          <div class="card color-options" id="theme-colors"></div>
+          <div class="color-picker-hint hidden" id="color-picker-hint" role="status">点击屏幕取色，按 Esc 取消</div>
+          <div class="card preference-inline palette-style-row"><label for="theme-palette">配色风格</label><select class="inp" id="theme-palette"><option value="atmosphere">氛围</option><option value="standard">标准</option></select></div>
+          <h3 class="preference-label"><svg class="section-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2S5 10 5 15a7 7 0 0 0 14 0c0-5-7-13-7-13Z"/><path d="M8 15a4 4 0 0 0 4 4"/></svg><span>液态玻璃</span></h3>
+          <div class="card preferences-list">
+            <button class="preference-row" data-glass="none"><span class="glass-thumbnail glass-thumbnail-none" aria-hidden="true"></span><span>无</span><span class="selection-check"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4 10-10"/></svg></span></button>
+            <button class="preference-row" data-glass="standard"><span class="glass-thumbnail glass-thumbnail-standard" aria-hidden="true"></span><span>标准</span><span class="selection-check"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4 10-10"/></svg></span></button>
+            <button class="preference-row" data-glass="extreme"><span class="glass-thumbnail glass-thumbnail-extreme" aria-hidden="true"></span><span>极致</span><span class="selection-check"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4 10-10"/></svg></span></button>
+          </div>
+          <h3 class="preference-label"><svg class="section-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.8L19 9.5l-4.2 3.1 1.4 5-4.2-2.8-4.2 2.8 1.4-5L5 9.5l5.2-1.7Z"/></svg><span>边缘光效</span></h3>
+          <div class="card preferences-list">
+            <button class="preference-row" data-glow="off"><span class="mi-glow-thumb mi-glow-thumb-off" aria-hidden="true"></span><span>关闭</span><span class="preference-value">无鼠标光效</span><span class="selection-check"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4 10-10"/></svg></span></button>
+            <button class="preference-row" data-glow="border"><span class="mi-glow-thumb mi-glow-thumb-border" aria-hidden="true"></span><span>柔和描边</span><span class="preference-value">平滑主题色细边</span><span class="selection-check"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4 10-10"/></svg></span></button>
+            <button class="preference-row" data-glow="aurora"><span class="mi-glow-thumb mi-glow-thumb-aurora" aria-hidden="true"></span><span>流光虹彩</span><span class="preference-value">双色流光边缘</span><span class="selection-check"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4 10-10"/></svg></span></button>
+            <button class="preference-row" data-glow="spotlight"><span class="mi-glow-thumb mi-glow-thumb-spotlight" aria-hidden="true"></span><span>柔光漫射</span><span class="preference-value">表面丝滑微光</span><span class="selection-check"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4 10-10"/></svg></span></button>
+          </div>
+          <h3 class="preference-label"><svg class="section-glyph" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 3v18"/></svg><span>浅色配色</span></h3>
+          <div class="card preferences-list">
+            <button class="preference-row theme-cell" data-theme="light"><span class="tone-icon tone-light"></span><span>标准白</span><span class="selection-check"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4 10-10"/></svg></span></button>
+            <button class="preference-row theme-cell" data-theme="warm"><span class="tone-icon tone-warm"></span><span>护眼米</span><span class="selection-check"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4 10-10"/></svg></span></button>
+            <button class="preference-row theme-cell" data-theme="blue"><span class="tone-icon tone-blue"></span><span>工作台蓝</span><span class="selection-check"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4 10-10"/></svg></span></button>
+            <button class="preference-row theme-cell" data-theme="mono"><span class="tone-icon tone-mono"></span><span>简洁浅色</span><span class="selection-check"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4 10-10"/></svg></span></button>
+          </div>
+          <h3 class="preference-label">Aa　字体</h3>
+          <div class="card preference-inline"><label for="theme-font">界面字体</label><select class="inp" id="theme-font"><option value="system">系统默认</option><option value="yahei">微软雅黑</option><option value="sans">无衬线</option></select></div>
+          <h3 class="preference-label">Tt　文字缩放</h3>
+          <div class="card text-scale-card"><div class="preference-inline"><span>调整界面文字大小</span><output id="theme-scale-value" for="theme-scale">100%</output></div><p class="muted">应用内的文字将以这个大小显示</p><div class="scale-control"><span>A</span><input id="theme-scale" type="range" min="85" max="125" step="5" value="100" aria-label="文字缩放"><span>A</span></div></div>
+        </div></div></section>
+
+        <section class="page hidden" id="page-about">
+          <header class="page-heading about-heading">
+            <button class="btn about-back" id="about-back" aria-label="返回设置"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6"/></svg></button>
+            <div><h1>关于</h1></div>
+          </header>
+          <div class="about-hero">
+            <div class="about-logo"><span class="brand-art" role="img" aria-label="派能科技"><img src="assets/pylontech-logo.png" alt=""><img class="brand-night-word" src="assets/pylontech-logo.png" alt="" aria-hidden="true"></span></div>
+            <h2>研发采购工具箱</h2>
+            <span class="about-version" id="about-version"></span>
+            <p>面向研发采购的本地工作台，让数据处理与成本分析更高效。</p>
+          </div>
+          <div class="about-section-label">应用信息</div>
+          <div class="card about-details">
+            <div class="about-detail"><span class="about-detail-icon" aria-hidden="true">✎</span><div><span class="muted">作者</span><strong>派能研发采购-余炳鑫</strong></div></div>
+            <div class="about-detail"><span class="about-detail-icon" aria-hidden="true">▤</span><div><span class="muted">功能</span><strong>BOM 成本核算 · BOM 二供识别 · 研发订单清洗</strong></div></div>
+          </div>
+        </section>
+
+        <!-- ==================== BOM 成本核算 ==================== -->
+        <section class="page hidden" id="page-lead">
+          <header class="page-heading"><div><h1>物料常规交期</h1><p>整理 BOM 并匹配采购周期</p></div></header>
+          <div class="btnrow mi-seg-group" role="group" aria-label="物料交期处理方式">
+            <button type="button" class="btn primary" id="lead-mode-clean" aria-pressed="true">匹配采购交期</button>
+            <button type="button" class="btn" id="lead-mode-backfill" aria-pressed="false">回填已有 BOM</button>
+          </div>
+          <div class="card" id="lead-clean-input" data-drop="lead-bom">
+            <div class="card-head"><h3><span class="step">1</span>待处理 BOM</h3><div class="btnrow"><button class="btn tiny panel-action" id="lead-add-files">添加文件…</button><button class="btn tiny" id="lead-add-dir" title="按 Ctrl 或 Shift 可一次选择多个文件夹">添加目录…</button><button class="btn tiny" id="lead-clear">清空</button></div></div>
+            <div class="muted">支持系统 BOM 和缩进式手工 BOM，按成本核算的整理规则处理。</div>
+            <div class="file-list" id="lead-files"></div>
+            <div class="subcard hidden" id="lead-sheet-detail">
+              <div class="row bom-detail-head"><strong id="lead-sheet-title"></strong><button class="btn tiny" id="lead-all-sheets">全选当前文件</button><button class="btn tiny" id="lead-no-sheets">清空当前文件</button></div>
+              <div class="row"><label for="lead-code-col">料号列</label><select class="sel" id="lead-code-col"></select><span class="muted" id="lead-sheet-type"></span></div>
+              <div class="table-wrap short" id="lead-sheet-preview"></div>
+            </div>
+          </div>
+          <div class="card" id="lead-clean-library">
+            <div class="card-head"><h3><span class="step">2</span>采购周期参考库</h3><div class="btnrow"><button class="btn tiny" id="lead-refresh">刷新</button><button class="btn tiny" id="lead-library-pick">导入 Excel 更新</button><button class="btn tiny" id="lead-library-export">下载参考库</button></div></div>
+            <div class="muted" id="lead-library-summary">正在读取参考库…</div>
+            <div class="subcard hidden" id="lead-import-panel"><div class="row"><label>待导入</label><span id="lead-ref-name"></span><span class="spacer"></span><button class="btn tiny" id="lead-import-cancel">取消</button></div><div class="row"><span class="muted">工作表</span><select class="sel" id="lead-ref-sheet"></select><span class="muted">料号列</span><select class="sel" id="lead-ref-code"></select><span class="muted">周期列</span><select class="sel" id="lead-ref-cycle"></select></div><div class="row"><span class="muted">供应商列</span><select class="sel" id="lead-ref-supplier"></select><span class="muted">型号列</span><select class="sel" id="lead-ref-model"></select><span class="spacer"></span><button class="btn tiny primary" id="lead-import-confirm">确认导入</button></div><details><summary>参考库样本</summary><div class="table-wrap short" id="lead-ref-preview"></div></details></div>
+            <div id="lead-library-history"></div>
+          </div>
+          <div class="card hidden" id="lead-backfill-input" data-drop="lead-backfill-bom">
+            <div class="card-head"><h3><span class="step">1</span>之前导出的采购周期 BOM</h3><div class="btnrow"><button class="btn tiny panel-action" id="lead-backfill-add">添加已导出的 BOM…</button><button class="btn tiny" id="lead-backfill-dir" title="按 Ctrl 或 Shift 可一次选择多个文件夹">添加目录…</button><button class="btn tiny" id="lead-backfill-clear">清空</button></div></div>
+            <div class="file-list" id="lead-backfill-files"></div>
+          </div>
+          <div class="card hidden" id="lead-backfill-list" data-drop="lead-backfill-report">
+            <div class="card-head"><h3><span class="step">2</span>已补齐交期的清单</h3><div class="btnrow"><button class="btn tiny panel-action" id="lead-backfill-pick">选择已填清单…</button><button class="btn tiny" id="lead-backfill-report-clear">清除</button></div></div>
+            <div class="file-list" id="lead-backfill-report"></div>
+          </div>
+          <div class="card"><div class="card-head"><h3><span class="step">3</span>输出设置</h3></div><div class="row"><label>输出目录</label><input class="inp" id="lead-out" readonly placeholder="未选择" style="flex:1;max-width:none"><button class="btn tiny" id="lead-out-pick">更改文件夹…</button><button class="btn tiny" id="lead-out-open">打开</button></div></div>
+          <div class="log-preview"><div class="card"><div class="card-head"><h3><span class="step">4</span>结果预览</h3><span class="hint" id="lead-prev-info"></span></div><div id="lead-prev-files" class="kv"></div><div id="lead-prev-sheets" class="kv"></div><div class="legend"><span><i style="background:#FFA500"></i>未识别采购周期</span><span><i style="background:#FFFF00"></i>同料号交期不同</span></div><div class="table-wrap" id="lead-preview"><p class="muted">处理完成后显示输出文件。</p></div></div><div class="card"><div class="card-head"><h3><span class="step">5</span>运行日志</h3><button class="btn tiny" id="lead-log-clear">清空</button></div><pre class="log" id="lead-log"></pre></div></div>
+        </section>
+        <section class="page hidden" id="page-cost">
+          <header class="page-heading"><div><h1>BOM 成本核算</h1><p>多层 BOM 成本分析与价格核算</p></div></header>
+          <dialog id="cost-half-dialog" aria-labelledby="cost-half-title">
+            <form id="cost-half-form" method="dialog">
+              <header><h2 id="cost-half-title">选择本次核算使用的半成品</h2><p class="muted">每组选择一个版本，未选分支不计入成本。</p></header>
+              <div id="cost-half-groups"></div>
+              <footer><button class="btn" id="cost-half-cancel" type="button">取消</button><button class="btn primary" id="cost-half-confirm" type="submit" value="confirmed">确认并核算</button></footer>
+            </form>
+          </dialog>
+          <!-- 卡 1 -->
+          <div class="card" data-drop="cost-bom">
+            <div class="card-head">
+              <h3><span class="step">1</span>待核算 BOM 任务中心</h3>
+              <div class="btnrow">
+                <button class="btn tiny panel-action" id="cost-add-files">添加文件…</button>
+                <button class="btn tiny" id="cost-add-dir" title="按 Ctrl 或 Shift 可一次选择多个文件夹">添加目录…</button>
+                <button class="btn tiny" id="cost-clear">清空</button>
+              </div>
+            </div>
+            <div class="muted">缩进式手工 BOM 自动展开 · 电池模组标准子物料全保留 · 非数字子级穿透清空</div>
+            <div class="file-list" id="cost-files"></div>
+            <div class="subcard hidden" id="cost-sheet-detail">
+              <div class="row bom-detail-head">
+                <strong id="cost-sheet-title"></strong>
+                <button class="btn tiny" id="cost-sheets-all">全选当前文件</button>
+                <button class="btn tiny" id="cost-sheets-none">清空当前文件</button>
+              </div>
+              <div class="row">
+                <label>列映射</label>
+                <span class="kv-inline">料号列 <b id="cost-map-code">-</b> · 单价列
+                  <b id="cost-map-price">-</b> · 金额列 <b id="cost-map-amount">-</b></span>
+              </div>
+              <details id="cost-manual" open>
+                <summary>手工 BOM 识别预览 —— <span class="muted" id="cost-manual-tip"></span></summary>
+                <div class="row">
+                  <span class="muted">料号列</span><select class="sel" id="cost-m-code"></select>
+                  <span class="muted">单价列</span><select class="sel" id="cost-m-price"></select>
+                  <span class="muted">金额列</span><select class="sel" id="cost-m-amount"></select>
+                </div>
+                <div class="table-wrap short" id="cost-manual-preview"></div>
+              </details>
+            </div>
+          </div>
+
+          <!-- 卡 2 -->
+          <div class="card">
+            <div class="card-head">
+              <h3><span class="step">2</span>输出保存位置与汇率看板</h3>
+              <span class="ratebox">美元汇率 USD/CNY <input class="num" id="cost-usd" value="7.20" /> 元</span>
+            </div>
+            <div class="row">
+              <label>输出目录</label>
+              <input class="inp" id="cost-out" type="text" readonly placeholder="未选择" style="flex:1;max-width:none" />
+              <button class="btn tiny" id="cost-out-pick">更改文件夹…</button>
+              <button class="btn tiny" id="cost-out-open">打开</button>
+            </div>
+            <div class="row">
+              <label>处理选项</label>
+              <label class="chk"><input type="checkbox" id="cost-keep-all" /> 保留所有含税单价</label>
+              <label class="chk"><input type="checkbox" id="cost-keep-low" /> 按最低价核算</label>
+              <label class="chk"><input type="checkbox" id="cost-summary" /> 核算总览</label>
+              <label class="chk"><input type="checkbox" id="cost-category" /> 输出品类列</label>
+            </div>
+            <div class="row" style="flex-wrap:wrap">
+              <label>核价输出</label>
+              <label class="chk" title="在 BOM 中输出采用价的价格来源和业务员/采购员"><input type="checkbox" id="cost-source-info" /> 价格来源及人员</label>
+              <label class="chk"><input type="checkbox" id="cost-source-time" /> 价格来源下单时间</label>
+              <label class="chk" title="输出备选含税单价、来源文件、下单时间和价差"><input type="checkbox" id="cost-alternate-price" /> 备选价及来源</label>
+              <label class="chk" title="每份 BOM 分别导出一份「原文件名-来源信息.xlsx」"><input type="checkbox" id="cost-export-sources" /> 导出来源信息表</label>
+            </div>
+            <div class="row">
+              <label>文件命名</label>
+              <label class="chk" title="例如 261109-BOM.xlsx"><input type="checkbox" id="cost-bom-date-prefix" /> BOM 文件名前加日期</label>
+              <label class="chk" title="例如 261109-BOM-来源信息.xlsx"><input type="checkbox" id="cost-source-date-prefix" /> 来源信息表名前加日期</label>
+            </div>
+            <p class="muted" id="cost-opt-hint"></p>
+          </div>
+
+          <!-- 卡 3：电子料本地替代料库（2 和 3 之间新增） -->
+          <div class="card" id="cost-sub-card">
+            <div class="card-head">
+              <h3><span class="step">3</span>电子料替代料库</h3>
+              <div class="btnrow">
+                <button class="btn tiny panel-action" id="cost-sub-import">导入 / 更换替代料表…</button>
+                <button class="btn tiny" id="cost-sub-clear" disabled>清空</button>
+              </div>
+            </div>
+            <div class="muted" id="cost-sub-summary">正在读取本地电子料替代料库…</div>
+            <div class="muted" style="font-size:calc(11px * var(--text-scale, 1));margin-top:2px">收尾兜底：仅对标橙无价的电子料（料号 1 开头）按组内从上到下依次查订单库补价（跳过删除线料号），补价后保留橙底。</div>
+          </div>
+
+          <!-- 卡 4 -->
+          <div class="card" data-drop="cost-db">
+            <div class="card-head">
+              <h3><span class="step">4</span>订单价格参考库矩阵</h3>
+              <div class="btnrow">
+                <button class="btn tiny panel-action" id="cost-db-add">+ 添加参考库</button>
+                <button class="btn tiny panel-danger" id="cost-db-del">删除</button>
+                <button class="btn tiny" id="cost-db-top">⤒ 置顶</button>
+                <button class="btn tiny" id="cost-db-up">▲ 优先</button>
+                <button class="btn tiny" id="cost-db-down">▼ 下移</button>
+                <button class="btn tiny" id="cost-db-bottom">⤓ 置底</button>
+                <button class="btn tiny" id="cost-db-import" title="仅导入旧价格参考库，保留当前 BOM 和输出设置">导入旧参考库</button>
+              </div>
+            </div>
+            <div class="muted">按从上到下优先级穿透匹配 · 参考库里带 USD/$ 的价按「×汇率 ×1.13」折算</div>
+            <div class="table-wrap short" id="cost-db-table"></div>
+            <fieldset class="reference-mapping" id="cost-mapping" disabled>
+              <legend>所选参考库的列映射</legend>
+              <label for="cost-db-sheet">工作表<select class="sel" id="cost-db-sheet"></select></label>
+              <label for="cost-db-code">料号列<select class="sel" id="cost-db-code"></select></label>
+              <label for="cost-db-price">价格列<select class="sel" id="cost-db-price"></select></label>
+            </fieldset>
+            <details id="cost-db-sample-box">
+              <summary>表格样本数据透视 —— <span class="muted" id="cost-db-sample-info"></span></summary>
+              <div class="table-wrap short" id="cost-db-sample"></div>
+            </details>
+          </div>
+
+          <!-- 卡 5 / 6：**结果预览在上、运行日志在下**（预览是干活时最常盯的，先给位置） -->
+          <div class="log-preview">
+            <div class="card">
+              <div class="card-head">
+                <h3><span class="step">5</span>结果预览</h3>
+                <span class="hint" id="cost-prev-file"></span>
+                <span class="hint" id="cost-prev-info"></span>
+              </div>
+              <div id="cost-prev-sheets" class="kv"></div>
+              <div class="legend" id="cost-legend"></div>
+              <div class="table-wrap" id="cost-preview">
+                <p class="muted">核算完成后自动读回输出文件预览（预览读的就是导出的那个文件）。</p>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-head"><h3><span class="step">6</span>运行日志</h3>
+                <button class="btn tiny" id="cost-log-clear">清空</button></div>
+              <pre class="log" id="cost-log"></pre>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== BOM 二供识别 ==================== -->
+        <section class="page hidden" id="page-second">
+          <header class="page-heading"><div><h1>BOM 二供识别</h1><p>依据采购订单识别物料二供</p></div></header>
+          <!-- 卡 1 -->
+          <div class="card" data-drop="sec-bom">
+            <div class="card-head">
+              <h3><span class="step">1</span>待识别 BOM</h3>
+              <div class="btnrow">
+                <button class="btn tiny panel-action" id="sec-add-boms">浏览文件…</button>
+                <button class="btn tiny" id="sec-add-bom-dir" title="按 Ctrl 或 Shift 可一次选择多个文件夹">添加目录…</button>
+                <button class="btn tiny" id="sec-clear-boms">清空</button>
+              </div>
+            </div>
+            <div class="muted">输出：硬件 · 非硬件 · 总览 三张 sheet</div>
+            <div class="file-list" id="sec-boms"></div>
+          </div>
+
+          <!-- 卡 2：已验证二供参考库（独立卡片，对齐电子料替代料库） -->
+          <div class="card" id="sec-verified-card" data-drop="sec-verified">
+            <div class="card-head">
+              <h3><span class="step">2</span>已验证二供参考库</h3>
+              <div class="btnrow">
+                <button class="btn tiny panel-action" id="sec-import-verified">导入 / 追加参考库…</button>
+                <button class="btn tiny" id="sec-clear-verified" disabled>清空</button>
+              </div>
+            </div>
+            <div class="muted" id="sec-verified-summary">正在读取本地已验证二供参考库…</div>
+            <div class="muted" style="font-size:calc(11px * var(--text-scale, 1));margin-top:2px">收尾兜底：支持导入修改后的二供核实表或手工清单，订单库不足两家时自动兜底更新二供状态、供应商及人工备注（订单已查出二供的不降级）。</div>
+          </div>
+
+          <!-- 卡 3 -->
+          <div class="card" data-drop="sec-db">
+            <div class="card-head">
+              <h3><span class="step">3</span>采购订单数据库</h3>
+              <div class="btnrow">
+                <button class="btn tiny panel-action" id="sec-add-dbs">+ 添加订单表</button>
+                <button class="btn tiny" id="sec-add-db-dir" title="按 Ctrl 或 Shift 可一次选择多个文件夹">添加目录…</button>
+                <button class="btn tiny panel-danger" id="sec-del-db">删除</button>
+                <button class="btn tiny" id="sec-db-top">⤒ 置顶</button>
+                <button class="btn tiny" id="sec-db-up">▲ 优先</button>
+                <button class="btn tiny" id="sec-db-down">▼ 下移</button>
+                <button class="btn tiny" id="sec-db-bottom">⤓ 置底</button>
+                <button class="btn tiny" id="sec-import" title="仅导入旧采购订单库，保留当前 BOM、输出目录和阶段">导入旧订单库</button>
+              </div>
+            </div>
+            <div class="muted">自上而下为优先级 · 订单库用最新一期（判定二供靠「下单日期」）</div>
+            <div class="table-wrap short" id="sec-dbs"></div>
+            <fieldset class="reference-mapping" id="sec-mapping" disabled>
+              <legend>所选订单表的列映射</legend>
+              <label for="sec-c-code">料号列<select class="sel" id="sec-c-code"></select></label>
+              <label for="sec-c-sup">供应商列<select class="sel" id="sec-c-sup"></select></label>
+              <label for="sec-c-date">日期列<select class="sel" id="sec-c-date"></select></label>
+            </fieldset>
+            <details id="sec-sample-box">
+              <summary>订单表样本数据透视 —— <span class="muted" id="sec-sample-info"></span></summary>
+              <div class="table-wrap short" id="sec-sample"></div>
+            </details>
+          </div>
+
+          <!-- 卡 4 -->
+          <div class="card">
+            <div class="card-head">
+              <h3><span class="step">4</span>输出设置</h3>
+              <div class="btnrow"><label class="chk" title="勾选后输出文件名追加「-阶段-二供情况核实」，取消勾选则保持原文件名"><input type="checkbox" id="sec-add-suffix" checked /> 追加后缀</label><label for="sec-stage" class="muted">阶段</label><select class="sel" id="sec-stage" aria-label="输出文件阶段"><option>TR4</option><option>TR5</option><option>转产</option><option>TR6</option></select><span class="muted" id="sec-suffix-hint">＋ 二供情况核实</span></div>
+            </div>
+<div class="row"><label for="sec-rate-mode">总览统计方式</label><select id="sec-rate-mode" style="width:auto"><option value="sole">独供率</option><option value="multi">多供覆盖率</option></select><span class="muted">多供覆盖率按计入统计且判定为“是”的品类数 ÷ 计入统计的品类总数计算。</span></div>
+<div class="row"><label class="chk"><input id="sec-supplier-only" type="checkbox" checked> 非硬件按供应商判定</label><span class="muted">备注显示“X家供应商”或“默认二供”，只列最近两家。取消勾选恢复旧版判定、备注和总览。</span></div>
+            <div class="sec-rule-box">
+              <div class="row"><label class="chk"><input type="checkbox" id="sec-group-on" checked> 启用默认二供品类</label><span id="sec-force-note" class="muted"></span><span class="spacer"></span><button class="btn tiny" id="sec-manage">管理品类与料号</button></div>
+              <div id="sec-group-list"></div>
+              <div class="muted">指定料号和勾选品类可补判为“默认二供”。关闭品类后，指定料号仍生效。强制独供优先，硬件沿用原规则。</div>
+            </div>
+            <dialog id="sec-groups-dialog" aria-labelledby="sec-rule-title">
+              <form id="sec-rules-form">
+                <h3 id="sec-rule-title">非硬件二供规则</h3>
+                <p class="muted">仅对参与统计的非硬件生效。每行一个完整料号，也可用逗号分隔。重复料号自动合并，删除后保存即可解除。</p>
+                <label for="sec-default-codes"><b>指定料号默认二供</b></label>
+                <textarea id="sec-default-codes" class="inp" rows="3" placeholder="粘贴完整料号，例如 5STPT02-20092"></textarea>
+                <p class="muted">即使所属品类未勾选，也可按料号补判。已有多家供应商时保留实际家数。与强制独供重复时以强制独供为准。</p>
+                <div class="row"><b>自定义品类</b><span class="spacer"></span><button type="button" id="sec-group-add" class="btn tiny">＋ 添加品类</button></div>
+                <p class="muted">每行填一个前缀或品名关键词。两项都填时须同时满足，按排列顺序匹配。</p>
+                <div id="sec-custom-list"></div>
+                <label for="sec-force"><b>强制独供料号</b></label>
+                <textarea id="sec-force" class="inp" rows="4" placeholder="粘贴完整料号，每行一个，也可用逗号分隔"></textarea>
+                <p class="muted">强制独供仅影响非硬件。即使订单有两家也判为否，保留真实供应商。删除料号即可解除。</p>
+                <div id="sec-rule-error" role="alert"></div>
+                <div class="row"><span class="spacer"></span><button type="button" class="btn" id="sec-rule-cancel">取消</button><button class="btn primary">保存规则</button></div>
+              </form>
+            </dialog>
+            <div class="row">
+              <label>输出目录</label>
+              <input class="inp" id="sec-out" type="text" readonly placeholder="未选择" style="flex:1;max-width:none" />
+              <button class="btn tiny" id="sec-out-pick">更改文件夹…</button>
+              <button class="btn tiny" id="sec-out-open">打开</button>
+            </div>
+          </div>
+
+          <!-- 卡 5 / 6：**结果预览在上、运行日志在下** -->
+          <div class="log-preview">
+            <div class="card">
+              <div class="card-head">
+                <h3><span class="step">5</span>结果预览</h3>
+                <span class="hint" id="sec-prev-name"></span>
+                <span class="hint" id="sec-prev-info"></span>
+              </div>
+              <div id="sec-prev-files" class="kv"></div>
+              <div id="sec-prev-sheets" class="kv"></div>
+              <div class="legend" id="sec-legend"></div>
+              <div class="table-wrap" id="sec-preview">
+                <p class="muted">识别完成后自动读回输出文件预览（硬件 / 非硬件 / 总览 可点上方切换）。</p>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-head"><h3><span class="step">6</span>运行日志</h3>
+                <button class="btn tiny" id="sec-log-clear">清空</button></div>
+              <pre class="log" id="sec-log"></pre>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== 研发订单清洗 ==================== -->
+        <section class="page hidden" id="page-rd">
+          <header class="page-heading"><div><h1>研发订单清洗</h1><p>清洗、合并并校验研发采购订单</p></div></header>
+          <div class="card" data-drop="rd-src">
+            <div class="card-head">
+              <h3><span class="step">1</span>选择文件与输出目录</h3>
+            </div>
+            <p class="muted">选文件（<b>可多选</b>，一周内各法人的订单表会合并成一份） → 引擎清洗 → 导出 xlsx（末列空白「交期」+ 全表黑框）→ 回读校验 → 预览。</p>
+            <!-- 输入框与按钮口径对齐成本页 / 二供页（.inp + .btn.tiny），三页操作区长一样 -->
+            <div class="row">
+              <label>源文件</label>
+              <input class="inp" id="rd-src" type="text" readonly placeholder="先选研发订单 Excel（可多选），也可拖入文件" style="flex:1;max-width:none" />
+              <button class="btn tiny hidden" id="rd-src-clear">清空</button>
+              <button class="btn tiny" id="rd-pick-dir" title="按 Ctrl 或 Shift 可一次选择多个文件夹">添加目录…</button>
+              <button class="btn tiny panel-action" id="rd-pick-src">选择…</button>
+            </div>
+            <!-- 已选文件清单（与成本页同一个 .file-list 组件）：多选后必须能一眼看清
+                 到底是哪几份被合并 —— 只看输入框里那行会被省略号吃掉 -->
+            <div class="file-list hidden" id="rd-src-list"></div>
+            <div class="row">
+              <label>输出目录</label>
+              <input class="inp" id="rd-out" type="text" readonly placeholder="未选择" style="flex:1;max-width:none" />
+              <button class="btn tiny" id="rd-pick-out">更改文件夹…</button>
+            </div>
+            <!-- 取数时间窗：业务源码 `filter_by_date()` 里原本写死「今天-7 ~ 今天」，
+                 起点跟星期几无关。这里把起点交出来，默认「上周一 ~ 今天」，
+                 行尾那句 hint 会写出**真正会用**的那一段（含首尾天数），不用自己算 -->
+            <div class="row">
+              <label>取数范围</label>
+              <select class="inp" id="rd-date-mode">
+                <option value="last-mon">上周一 ~ 今天（默认）</option>
+                <option value="this-mon">本周一 ~ 今天</option>
+                <option value="two-mon">两周前周一 ~ 今天</option>
+                <option value="rolling">滚动 7 天（今天-7 ~ 今天）</option>
+                <option value="custom">自定义…</option>
+              </select>
+              <span class="daterange hidden" id="rd-date-custom">
+                <input class="inp" id="rd-date-from" type="date" />
+                <span class="muted">~</span>
+                <input class="inp" id="rd-date-to" type="date" />
+              </span>
+              <span class="hint" id="rd-date-hint"></span>
+            </div>
+          </div>
+
+          <!-- ===== 按供应商拆分导出（原版 v2.3.1 起的卡 3「账套按序合并 · 一供一表」）=====
+               必须有：清洗完成后列出全部供应商（默认全选），勾选后一键导出每个供应商一张表 -->
+          <div class="card">
+            <div class="card-head">
+              <h3><span class="step">2</span>按供应商拆分导出</h3>
+              <span class="hint">账套按序合并 · 一供一表</span>
+              <button class="btn tiny primary" id="rd-sup-export" disabled>按供应商导出</button>
+            </div>
+            <div class="row">
+              <label>选择供应商</label>
+              <!-- 多选下拉：**页内向下展开**（对齐原版 v2.3.7 的改版）——
+                   展开区在卡片内部占满整卡宽度、把下面的卡片推下去；不用浮层，
+                   浮层既会被 .card 的 overflow:hidden 裁掉，也会盖住结果预览 -->
+              <div class="ms" id="rd-sup-ms">
+                <button class="ms-btn" id="rd-sup-btn" disabled>请先清洗数据</button>
+              </div>
+              <span class="hint" id="rd-sup-hint">（清洗完成后列出全部供应商，默认全选）</span>
+            </div>
+            <!-- 展开区：与 .row 平级，所以能占满整卡宽度 -->
+            <div class="ms-panel hidden" id="rd-sup-panel">
+              <input class="inp" id="rd-sup-search" type="text" placeholder="搜索供应商…" />
+              <div class="ms-bar">
+                <button class="btn tiny" id="rd-sup-all">全选</button>
+                <button class="btn tiny" id="rd-sup-none">清空</button>
+                <span class="ms-note" id="rd-sup-note"></span>
+                <button class="btn tiny primary" id="rd-sup-ok">确定</button>
+              </div>
+              <div class="ms-list" id="rd-sup-list"></div>
+            </div>
+          </div>
+
+          <div class="card hidden" id="rd-check-card">
+            <details>
+              <summary>导出校验 —— <span class="hint" id="rd-check-sum"></span></summary>
+              <ul class="checklist" id="rd-check"></ul>
+            </details>
+          </div>
+
+          <!-- **结果预览在上、运行日志在下** -->
+          <div class="log-preview">
+            <div class="card">
+              <div class="card-head">
+                <h3><span class="step">3</span>结果预览</h3>
+                <span class="hint" id="rd-prev-info"></span>
+              </div>
+              <div id="rd-results" class="kv"></div><div id="rd-prev-sheets" class="kv"></div>
+              <div class="legend" id="rd-legend"></div>
+              <div class="table-wrap" id="rd-preview">
+                <p class="muted">导出完成后自动读回文件预览（预览读的就是导出的那个文件）。</p>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-head"><h3><span class="step">4</span>运行日志</h3><button class="btn tiny" id="log-clear">清空</button></div>
+              <pre class="log" id="rd-log"></pre>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <!-- 吸底运行条（成本核算页专用；放在 main 外面才不会盖住滚动内容） -->
+      <div class="runbar hidden" id="lead-runbar"><div class="progress"><div class="bar" id="lead-bar"></div></div><div class="runbar-row"><span class="muted" id="lead-status">就绪</span><span class="spacer"></span><button class="btn" id="lead-locate">定位结果</button><button class="btn danger hidden" id="lead-cancel">取消</button><button class="btn primary" id="lead-run">▶ 开始处理交期</button></div></div>
+      <div class="runbar hidden" id="cost-runbar">
+        <div class="progress"><div class="bar" id="cost-bar"></div></div>
+        <div class="runbar-row">
+          <span class="muted" id="cost-status">就绪</span>
+          <span class="spacer"></span>
+              <button class="btn" id="cost-open-out" title="完成后在资源管理器中定位结果文件">定位结果</button>
+          <button class="btn danger hidden" id="cost-cancel">取消</button>
+          <button class="btn primary" id="cost-run">▶ 开始成本核算</button>
+        </div>
+      </div>
+
+      <!-- 吸底运行条（二供识别页专用） -->
+      <div class="runbar hidden" id="second-runbar">
+        <div class="progress"><div class="bar" id="sec-bar"></div></div>
+        <div class="runbar-row">
+          <span class="muted" id="sec-status">就绪</span>
+          <span class="spacer"></span>
+          <button class="btn" id="sec-open-out" title="完成后在资源管理器中定位结果文件">定位结果</button>
+          <button class="btn danger hidden" id="sec-cancel">取消</button>
+          <button class="btn primary" id="sec-run">▶ 开始识别二供</button>
+        </div>
+      </div>
+
+      <!-- 吸底运行条（研发订单清洗页专用）—— 三页的操作区口径统一：进度 + 状态 + 主按钮 -->
+      <div class="runbar hidden" id="rd-runbar">
+        <div class="progress"><div class="bar" id="rd-bar"></div></div>
+        <div class="runbar-row">
+          <span class="muted" id="rd-pct">等待开始</span>
+          <span class="spacer"></span>
+          <span class="hint" id="rd-hint"></span>
+          <button class="btn" id="rd-open" title="完成后在资源管理器中定位结果文件">定位结果</button>
+          <button class="btn danger hidden" id="rd-cancel">取消</button>
+          <button class="btn primary" id="rd-run">▶ 开始清洗</button>
+        </div>
+      </div>
+
+      <footer class="statusbar">
+        <span id="status">就绪</span>
+        <span class="spacer"></span>
+        <span id="app-info"></span>
+      </footer>
+
+      <!-- 「说明」弹层（内容随当前工具切换，点面板外关闭） -->
+      <div class="help-pop hidden" id="help-pop" role="dialog" aria-modal="false" aria-labelledby="hp-title" tabindex="-1">
+        <div class="hp-head">
+          <b id="hp-title"></b>
+          <button class="hp-x" id="hp-close" aria-label="关闭使用说明">✕</button>
+        </div>
+        <div class="hp-body"><p class="muted" id="hp-desc"></p><div id="hp-content"></div></div>
+      </div>
+    </div>
+    </div>
+  </div>
+
+  <link rel="stylesheet" href="ui_refresh.css">
+  <link rel="stylesheet" href="micro_interactions.css">
+  <link rel="stylesheet" href="v241.css"><script src="ui_refresh.js"></script>
+  <script src="ui02.js"></script>
+  <script src="manual_data.js"></script>
+  <script src="output_policy.js"></script>
+  <script src="app.js"></script>
+  <script src="window_probe.js"></script>
+  <script src="project_register.js"></script>
+  <script src="page_rd.js"></script>
+  <script src="bom_sheet_list.js"></script>
+  <script src="page_cost.js"></script>
+  <script src="page_lead.js"></script>
+  <script src="page_second.js"></script>
+  <script src="micro_interactions.js"></script>
+<script src="v241.js"></script></body>
+</html>

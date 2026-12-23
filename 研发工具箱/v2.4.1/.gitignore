@@ -1,0 +1,46 @@
+# Rust / Cargo
+src-tauri/target/
+src-tauri/gen/schemas/
+**/target/
+
+# 构建产物
+dist/
+*.exe
+*.msi
+*.zip
+
+# Python 引擎产物
+engine/dist/
+engine/build/
+engine/**/__pycache__/
+
+# PyInstaller 工作目录（正式产物在 dist/，上面已忽略）
+build/
+
+# spike 过程产物：验证脚本入库；输入/输出、取证截图不入库
+# （截图逐版累积有 14MB、还夹着抓错窗口的废图，需要时按 README 里的
+#   _spike/shot_window.py 现场重抓即可）
+_spike/in/
+_spike/out/
+_spike/shots/
+
+# 界面运行期状态（含本机绝对路径，与根规则的 *_config.json 同理）
+toolbox_*.json
+*_config.json
+cost_substitutes.json
+second_verified_materials.json
+*.sqlite3*
+__pycache__/
+
+# 引擎日志（Rust 侧落盘）
+engine.log
+
+# 临时 / 过程
+out_*/
+_tmp_*/
+_run_*/
+*_out.txt
+node_modules/
+
+# 项目内的 Tauri CLI（npm 装的，只在打包时用；不进库）
+_tools/

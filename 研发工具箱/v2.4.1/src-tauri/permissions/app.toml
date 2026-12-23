@@ -1,0 +1,24 @@
+[[permission]]
+identifier = "allow-commands"
+description = "Enables app commands"
+commands.allow = [
+    "cmd_app_info",
+    "cmd_show_main",
+    "cmd_window_probe",
+    "cmd_open_learning",
+    "cmd_pick_screen_color",
+    "cmd_pick_input_file",
+    "cmd_pick_input_files",
+    "cmd_pick_input_dirs",
+    "cmd_pick_dir",
+    "cmd_pick_project_export",
+    "cmd_open_folder",
+    "cmd_native_preview",
+    "cmd_native_preview_layout",
+    "cmd_engine_start",
+    "cmd_engine_call",
+    "cmd_engine_cancel",
+    "cmd_engine_status",
+    "cmd_engine_stop",
+    "cmd_quit"
+]

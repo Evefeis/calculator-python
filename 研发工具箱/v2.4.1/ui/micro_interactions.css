@@ -1,0 +1,653 @@
+/* v2.3.901_g: 图标微交互（不含侧栏导航，遵守 prefers-reduced-motion） */
+:root {
+  --mi-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --mi-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --mi-ok: #10B981;
+  --mi-ok-soft: rgba(16, 185, 129, 0.12);
+}
+
+/* ==================== 02: 主运行按钮三态形变（Play -> Arc -> Check） ==================== */
+.runbar .btn.primary.mi-morph-run {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: background 220ms var(--mi-ease), border-color 220ms var(--mi-ease),
+              transform 150ms var(--mi-spring), box-shadow 220ms var(--mi-ease);
+}
+.runbar .btn.primary.mi-morph-run:active:not(:disabled) {
+  transform: scale(0.96);
+}
+.runbar .btn.primary.mi-morph-run.mi-done {
+  background: var(--mi-ok) !important;
+  border-color: var(--mi-ok) !important;
+  color: #fff !important;
+}
+.mi-morph-icon {
+  position: relative;
+  width: 16px;
+  height: 16px;
+  flex: none;
+  display: inline-block;
+}
+.mi-morph-icon svg {
+  position: absolute;
+  inset: 0;
+  width: 16px;
+  height: 16px;
+  transition: transform 240ms var(--mi-spring), opacity 160ms var(--mi-ease);
+}
+.mi-morph-icon .mi-i-play { opacity: 1; transform: scale(1); }
+.mi-morph-icon .mi-i-arc  { opacity: 0; transform: scale(0.45); }
+.mi-morph-icon .mi-i-ok   { opacity: 0; transform: scale(0.4) rotate(-25deg); }
+
+.mi-morph-run.mi-loading .mi-i-play { opacity: 0; transform: scale(0.4); }
+.mi-morph-run.mi-loading .mi-i-arc  { opacity: 1; transform: scale(1); animation: mi-spin 760ms linear infinite; }
+
+.mi-morph-run.mi-done .mi-i-play,
+.mi-morph-run.mi-done .mi-i-arc { opacity: 0; transform: scale(0.4); }
+.mi-morph-run.mi-done .mi-i-ok  { opacity: 1; transform: scale(1.12) rotate(0deg); }
+.mi-morph-run.mi-done .mi-i-ok path {
+  stroke-dasharray: 26;
+  stroke-dashoffset: 0;
+  animation: mi-draw 260ms var(--mi-ease) forwards;
+}
+@keyframes mi-spin { to { transform: rotate(360deg); } }
+@keyframes mi-draw { from { stroke-dashoffset: 26; } to { stroke-dashoffset: 0; } }
+
+/* ==================== 03: 轻量操作确认形变（下载原表 / 导出 / 定位结果） ==================== */
+.btn.mi-confirm-ok {
+  border-color: rgba(16, 185, 129, 0.48) !important;
+  background: var(--mi-ok-soft) !important;
+  color: var(--mi-ok) !important;
+  transition: background 180ms, border-color 180ms, color 180ms, transform 150ms var(--mi-spring);
+}
+.mi-ok-tick {
+  display: inline-flex;
+  width: 14px;
+  height: 14px;
+  margin-right: 4px;
+  vertical-align: -2px;
+  animation: mi-pop 280ms var(--mi-spring);
+}
+.mi-ok-tick svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.mi-ok-tick path {
+  stroke-dasharray: 22;
+  stroke-dashoffset: 0;
+  animation: mi-draw 220ms var(--mi-ease) forwards;
+}
+
+/* ==================== 04: 弹簧分段控制器（匹配采购交期 / 回填已有 BOM） ==================== */
+.mi-seg-group {
+  position: relative;
+  display: inline-flex !important;
+  align-items: center;
+  gap: 2px !important;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--soft2, #eceef3);
+  border: 1px solid var(--border);
+  width: fit-content;
+}
+html[data-theme="mono"] .mi-seg-group {
+  background: #ececef;
+  border-color: var(--section-outline, #dedfe3);
+}
+.mi-seg-thumb {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  height: calc(100% - 8px);
+  border-radius: 9px;
+  background: var(--card);
+  box-shadow: 0 2px 7px rgba(0, 0, 0, 0.08);
+  transition: transform 300ms var(--mi-spring), width 300ms var(--mi-spring);
+  pointer-events: none;
+  z-index: 0;
+}
+.mi-seg-group > .btn {
+  position: relative;
+  z-index: 1;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--muted) !important;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 13px;
+  border-radius: 8px;
+  transition: color 180ms var(--mi-ease);
+}
+.mi-seg-group > .btn.primary,
+.mi-seg-group > .btn[aria-pressed="true"] {
+  color: var(--text) !important;
+  font-weight: 650;
+}
+.mi-seg-group > .btn .mi-seg-ico {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 260ms var(--mi-spring), color 180ms;
+}
+.mi-seg-group > .btn[aria-pressed="true"] .mi-seg-ico {
+  color: var(--brand);
+  transform: scale(1.1);
+}
+
+/* ==================== 05: 太阳 <-> 月亮 日夜形变开关 ==================== */
+.mi-theme-heading {
+  display: flex !important;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.mi-theme-heading-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.mi-sunmoon-toggle {
+  width: 60px;
+  height: 30px;
+  padding: 3px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--soft2, #e9ebf0);
+  cursor: pointer;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  transition: background 240ms, border-color 240ms;
+}
+.mi-sunmoon-knob {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--card);
+  box-shadow: 0 1px 5px rgba(0, 0, 0, 0.14);
+  display: grid;
+  place-items: center;
+  color: #F59E0B;
+  transition: transform 340ms var(--mi-spring), color 240ms, background 240ms;
+}
+html[data-theme="dark"] .mi-sunmoon-knob {
+  transform: translateX(30px);
+  color: #93C5FD;
+  background: #252B3B;
+}
+.mi-sunmoon-knob svg { width: 14px; height: 14px; overflow: visible; }
+.mi-sun-rays {
+  transform-origin: 12px 12px;
+  transition: transform 320ms var(--mi-spring), opacity 200ms;
+}
+.mi-moon-cut {
+  transform-origin: 16px 8px;
+  transition: transform 320ms var(--mi-spring);
+  transform: translate(8px, -8px) scale(0.2);
+}
+html[data-theme="dark"] .mi-sun-rays { transform: rotate(45deg) scale(0.2); opacity: 0; }
+html[data-theme="dark"] .mi-moon-cut { transform: translate(0, 0) scale(1); }
+
+/* ==================== 07: 文件 / Sheet 计数徽标弹跳 ==================== */
+.bom-sheet-count {
+  display: inline-block;
+  transform-origin: center;
+}
+.mi-badge-pop {
+  animation: mi-pop 340ms var(--mi-spring);
+}
+@keyframes mi-pop {
+  0%   { transform: scale(1); }
+  40%  { transform: scale(1.32); }
+  75%  { transform: scale(0.93); }
+  100% { transform: scale(1); }
+}
+
+/* ==================== 08: 引擎状态双圈呼吸环 ==================== */
+.engine-chip > i {
+  position: relative;
+  overflow: visible !important;
+}
+.engine-chip > i::before,
+.engine-chip > i::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+  opacity: 0;
+  pointer-events: none;
+}
+.engine-chip:not(.pending):not(.mi-busy) > i::before {
+  animation: mi-breath-soft 2.8s ease-in-out infinite;
+}
+.engine-chip.pending > i::before,
+.engine-chip.mi-busy > i::before {
+  animation: mi-breath-pulse 1.5s ease-out infinite;
+}
+.engine-chip.pending > i::after,
+.engine-chip.mi-busy > i::after {
+  animation: mi-breath-pulse 1.5s ease-out 0.75s infinite;
+}
+@keyframes mi-breath-soft {
+  0%, 100% { transform: scale(0.75); opacity: 0.36; }
+  50%      { transform: scale(1.18); opacity: 0.06; }
+}
+@keyframes mi-breath-pulse {
+  0%   { transform: scale(0.55); opacity: 0.75; }
+  100% { transform: scale(1.65); opacity: 0; }
+}
+
+/* ==================== 布局比例与高度精修（全站审查修复） ==================== */
+/* 图一：短表格（参考库矩阵、样本透视、Sheet 详情预览）不再只露 2 行 */
+.table-wrap.short {
+  max-height: 184px !important;
+  min-height: 64px;
+}
+#cost-db-table.table-wrap.short,
+#sec-dbs.table-wrap.short {
+  max-height: 204px !important;
+}
+.table-wrap.short th,
+.table-wrap.short td {
+  padding: 4px 9px !important;
+  line-height: 1.4;
+}
+
+/* 图二：BOM 行内选表列表收紧行高、优化列宽比例（文件名宽裕、工作表紧凑、已选居中） */
+.file-list.bom-sheet-list {
+  max-height: 218px !important;
+}
+.bom-sheet-head,
+.bom-sheet-row {
+  grid-template-columns: minmax(220px, 1.38fr) minmax(180px, 1.12fr) 54px 44px !important;
+  gap: 8px;
+}
+.bom-sheet-head {
+  padding: 5px 10px !important;
+  font-size: calc(11.5px * var(--text-scale, 1));
+}
+.bom-sheet-row {
+  min-height: 34px !important;
+  padding: 4px 10px !important;
+}
+.bom-sheet-head > span:nth-child(3),
+.bom-sheet-row > .bom-sheet-count {
+  text-align: center;
+}
+.bom-sheet-row > .rm {
+  text-align: right;
+}
+.bom-file-name {
+  padding: 2px 3px !important;
+}
+.bom-sheet-option {
+  padding: 1px 6px !important;
+  gap: 4px !important;
+}
+.bom-sheet-option button {
+  padding: 2px 3px !important;
+  line-height: 1.35;
+}
+
+/* 其余同款审查修复：普通文件清单行高更舒展、结果预览卡片最小高度更合理 */
+.file-list .fi {
+  height: auto !important;
+  min-height: 28px;
+  padding: 3px 10px !important;
+}
+.log-preview > .card:first-child {
+  min-height: 240px !important;
+}
+
+/* 极速错峰入场（借鉴 Anime.js Stagger，仅作用于首屏前 8 行，干脆不拖沓） */
+.bom-sheet-row.mi-stagger {
+  animation: mi-stagger-in 220ms var(--mi-ease) both;
+  animation-delay: calc(var(--mi-i, 0) * 24ms);
+}
+@keyframes mi-stagger-in {
+  from { opacity: 0; transform: translateY(5px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* 阻尼进度条不使用 CSS 阶跃 transition，由 JS rAF 阻尼驱动更丝滑 */
+.runbar .progress .bar.mi-damped {
+  transition: none !important;
+}
+
+/* ==================== 09: 行内 Sheet 笔触绘制勾选 + 全边缘细边追光 + panel-action 悬停修复 ==================== */
+html .page .btn.panel-action {
+  background: color-mix(in srgb, var(--brand) 10%, var(--card)) !important;
+  border-color: color-mix(in srgb, var(--brand) 28%, var(--border)) !important;
+  color: color-mix(in srgb, var(--brand) 68%, var(--text)) !important;
+  font-weight: 600;
+  transition: background 150ms var(--mi-ease), border-color 150ms var(--mi-ease),
+              box-shadow 180ms var(--mi-ease), transform 160ms var(--mi-spring), color 150ms !important;
+}
+html .page .btn.panel-action:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--brand) 20%, var(--card)) !important;
+  border-color: color-mix(in srgb, var(--brand) 62%, var(--border)) !important;
+  color: var(--brand) !important;
+  box-shadow: 0 3px 10px color-mix(in srgb, var(--brand) 20%, transparent) !important;
+  transform: translateY(-1px);
+}
+html .page .btn.panel-action:active:not(:disabled) {
+  transform: translateY(0) scale(0.97);
+  box-shadow: 0 1px 4px color-mix(in srgb, var(--brand) 16%, transparent) !important;
+}
+
+.mi-sheet-chk {
+  position: relative;
+  width: 15px;
+  height: 15px;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+}
+.mi-sheet-chk > input {
+  position: absolute;
+  inset: 0;
+  margin: 0 !important;
+  opacity: 0;
+  cursor: pointer;
+  z-index: 2;
+}
+.mi-sheet-chk-box {
+  width: 15px;
+  height: 15px;
+  border-radius: 4.5px;
+  border: 1.5px solid var(--muted);
+  background: var(--card);
+  display: grid;
+  place-items: center;
+  transition: background 180ms var(--mi-ease), border-color 180ms var(--mi-ease), transform 220ms var(--mi-spring);
+}
+.mi-sheet-chk > input:focus-visible + .mi-sheet-chk-box {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+.mi-sheet-chk > input:checked + .mi-sheet-chk-box {
+  background: var(--brand);
+  border-color: var(--brand);
+  transform: scale(1.08);
+}
+.mi-sheet-chk-box svg {
+  width: 10px;
+  height: 10px;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 18;
+  stroke-dashoffset: 18;
+  transition: stroke-dashoffset 220ms var(--mi-ease);
+}
+.mi-sheet-chk > input:checked + .mi-sheet-chk-box svg {
+  stroke-dashoffset: 0;
+}
+
+/* 设置页「边缘光效」缩略图标 */
+.mi-glow-thumb {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  border: 1.5px solid var(--border);
+  background: var(--card);
+  flex: none;
+  position: relative;
+  overflow: hidden;
+}
+.mi-glow-thumb-off {
+  background: var(--soft);
+}
+.mi-glow-thumb-border {
+  border-color: color-mix(in srgb, var(--brand) 75%, var(--border));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand) 25%, transparent);
+}
+.mi-glow-thumb-aurora {
+  border: 0;
+  background: linear-gradient(135deg, var(--brand), #ec4899 52%, #06b6d4);
+  padding: 2px;
+}
+.mi-glow-thumb-aurora::after {
+  content: "";
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 5px;
+  background: var(--card);
+}
+.mi-glow-thumb-spotlight {
+  background: radial-gradient(circle at 30% 30%, color-mix(in srgb, var(--brand) 38%, var(--card)), var(--card) 75%);
+  border-color: color-mix(in srgb, var(--brand) 32%, var(--border));
+}
+
+/* 可切换的多样式平滑边缘光效（按外圆角 - 1px 精确对齐 padding-box，消除圆角裂隙与粗细不均） */
+.page .card:not(.native-preview-card) { position: relative; --mi-inner-r: 18px; }
+.runbar:not(.hidden)                  { position: relative; --mi-inner-r: 17px; }
+.workbench-tile                       { position: relative; --mi-inner-r: 13px; }
+.workbench-banner                     { position: relative; --mi-inner-r: 18px; }
+.learning-shelf-card                  { position: relative; --mi-inner-r: 12px; }
+.planner-card                         { position: relative; --mi-inner-r: 15px; }
+.planner-learning                     { position: relative; --mi-inner-r: 11px; }
+
+/* 关闭态：完全不渲染光效伪元素 */
+html[data-glow="off"] .page .card:not(.native-preview-card)::before,
+html[data-glow="off"] .runbar:not(.hidden)::before,
+html[data-glow="off"] .workbench-tile::before,
+html[data-glow="off"] .workbench-banner::before,
+html[data-glow="off"] .learning-shelf-card::before,
+html[data-glow="off"] .planner-card::before,
+html[data-glow="off"] .planner-learning::before {
+  display: none !important;
+}
+
+/* 通用光效伪元素容器 */
+html:not([data-glow="off"]) .page .card:not(.native-preview-card)::before,
+html:not([data-glow="off"]) .runbar:not(.hidden)::before,
+html:not([data-glow="off"]) .workbench-tile::before,
+html:not([data-glow="off"]) .workbench-banner::before,
+html:not([data-glow="off"]) .learning-shelf-card::before,
+html:not([data-glow="off"]) .planner-card::before,
+html:not([data-glow="off"]) .planner-learning::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--mi-inner-r, inherit);
+  opacity: var(--mi-glow, 0);
+  transition: opacity 220ms ease;
+  pointer-events: none;
+  z-index: 5;
+  transform: translateZ(0);
+}
+
+/* 样式 1：柔和描边（整数 2px + 5 段平滑衰减，消除 125%/150% DPI 圆角锯齿） */
+html[data-glow="border"] .page .card:not(.native-preview-card)::before,
+html[data-glow="border"] .runbar:not(.hidden)::before,
+html[data-glow="border"] .workbench-tile::before,
+html[data-glow="border"] .workbench-banner::before,
+html[data-glow="border"] .learning-shelf-card::before,
+html[data-glow="border"] .planner-card::before,
+html[data-glow="border"] .planner-learning::before {
+  padding: 2px;
+  background: radial-gradient(
+    280px circle at var(--mi-mx, -300px) var(--mi-my, -300px),
+    color-mix(in srgb, var(--brand) 58%, transparent) 0%,
+    color-mix(in srgb, var(--brand) 34%, transparent) 30%,
+    color-mix(in srgb, var(--brand) 14%, transparent) 58%,
+    color-mix(in srgb, var(--brand) 4%, transparent) 78%,
+    transparent 100%
+  );
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+          mask-composite: exclude;
+}
+html[data-theme="dark"][data-glow="border"] .page .card:not(.native-preview-card)::before,
+html[data-theme="dark"][data-glow="border"] .runbar:not(.hidden)::before,
+html[data-theme="dark"][data-glow="border"] .workbench-tile::before,
+html[data-theme="dark"][data-glow="border"] .workbench-banner::before,
+html[data-theme="dark"][data-glow="border"] .learning-shelf-card::before,
+html[data-theme="dark"][data-glow="border"] .planner-card::before,
+html[data-theme="dark"][data-glow="border"] .planner-learning::before {
+  background: radial-gradient(
+    300px circle at var(--mi-mx, -300px) var(--mi-my, -300px),
+    color-mix(in srgb, var(--brand) 82%, #ffffff) 0%,
+    color-mix(in srgb, var(--brand) 48%, transparent) 32%,
+    color-mix(in srgb, var(--brand) 18%, transparent) 60%,
+    transparent 100%
+  );
+}
+
+/* 样式 2：流光虹彩（多色流光晕染边缘） */
+html[data-glow="aurora"] .page .card:not(.native-preview-card)::before,
+html[data-glow="aurora"] .runbar:not(.hidden)::before,
+html[data-glow="aurora"] .workbench-tile::before,
+html[data-glow="aurora"] .workbench-banner::before,
+html[data-glow="aurora"] .learning-shelf-card::before,
+html[data-glow="aurora"] .planner-card::before,
+html[data-glow="aurora"] .planner-learning::before {
+  padding: 2px;
+  background:
+    radial-gradient(240px circle at var(--mi-mx, -300px) var(--mi-my, -300px),
+      color-mix(in srgb, var(--brand) 72%, transparent) 0%,
+      color-mix(in srgb, #ec4899 42%, transparent) 38%,
+      color-mix(in srgb, #06b6d4 28%, transparent) 68%,
+      transparent 100%);
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+          mask-composite: exclude;
+}
+html[data-theme="dark"][data-glow="aurora"] .page .card:not(.native-preview-card)::before,
+html[data-theme="dark"][data-glow="aurora"] .runbar:not(.hidden)::before,
+html[data-theme="dark"][data-glow="aurora"] .workbench-tile::before,
+html[data-theme="dark"][data-glow="aurora"] .workbench-banner::before,
+html[data-theme="dark"][data-glow="aurora"] .learning-shelf-card::before,
+html[data-theme="dark"][data-glow="aurora"] .planner-card::before,
+html[data-theme="dark"][data-glow="aurora"] .planner-learning::before {
+  background:
+    radial-gradient(260px circle at var(--mi-mx, -300px) var(--mi-my, -300px),
+      color-mix(in srgb, var(--brand) 88%, #ffffff) 0%,
+      rgba(236, 72, 153, 0.62) 38%,
+      rgba(6, 182, 212, 0.45) 68%,
+      transparent 100%);
+}
+
+/* 样式 3：柔光漫射（无 mask 裁边，彻底零锯齿的丝滑表面微光） */
+html[data-glow="spotlight"] .page .card:not(.native-preview-card)::before,
+html[data-glow="spotlight"] .runbar:not(.hidden)::before,
+html[data-glow="spotlight"] .workbench-tile::before,
+html[data-glow="spotlight"] .workbench-banner::before,
+html[data-glow="spotlight"] .learning-shelf-card::before,
+html[data-glow="spotlight"] .planner-card::before,
+html[data-glow="spotlight"] .planner-learning::before {
+  background: radial-gradient(
+    320px circle at var(--mi-mx, -320px) var(--mi-my, -320px),
+    color-mix(in srgb, var(--brand) 8%, transparent) 0%,
+    color-mix(in srgb, var(--brand) 3.5%, transparent) 42%,
+    transparent 76%
+  );
+}
+html[data-theme="dark"][data-glow="spotlight"] .page .card:not(.native-preview-card)::before,
+html[data-theme="dark"][data-glow="spotlight"] .runbar:not(.hidden)::before,
+html[data-theme="dark"][data-glow="spotlight"] .workbench-tile::before,
+html[data-theme="dark"][data-glow="spotlight"] .workbench-banner::before,
+html[data-theme="dark"][data-glow="spotlight"] .learning-shelf-card::before,
+html[data-theme="dark"][data-glow="spotlight"] .planner-card::before,
+html[data-theme="dark"][data-glow="spotlight"] .planner-learning::before {
+  background: radial-gradient(
+    340px circle at var(--mi-mx, -340px) var(--mi-my, -340px),
+    color-mix(in srgb, var(--brand) 14%, transparent) 0%,
+    color-mix(in srgb, var(--brand) 5%, transparent) 44%,
+    transparent 76%
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mi-morph-run, .mi-morph-icon svg, .mi-seg-thumb, .mi-sunmoon-knob,
+  .mi-sun-rays, .mi-moon-cut, .bom-sheet-row.mi-stagger,
+  .mi-badge-pop, .engine-chip > i::before, .engine-chip > i::after,
+  .mi-sheet-chk-box, .mi-sheet-chk-box svg {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* ==================== 参考库/订单库 危险删除按钮 & 多选表格 ==================== */
+html .page .card .btn.panel-danger {
+  background: var(--btn-bg, var(--card, #fff));
+  color: #dc2626;
+  border: 1px solid rgba(220, 38, 38, 0.52);
+  font-weight: 500;
+}
+html .page .card .btn.panel-danger:hover:not(:disabled) {
+  background: rgba(220, 38, 38, 0.08);
+  border-color: #dc2626;
+  color: #b91c1c;
+}
+html .page .card .btn.panel-danger:active:not(:disabled) {
+  background: rgba(220, 38, 38, 0.14);
+}
+html[data-theme="dark"] .page .card .btn.panel-danger {
+  color: #f87171;
+  border-color: rgba(248, 113, 113, 0.55);
+}
+html[data-theme="dark"] .page .card .btn.panel-danger:hover:not(:disabled) {
+  background: rgba(248, 113, 113, 0.14);
+  border-color: #f87171;
+  color: #fca5a5;
+}
+html .page .card .btn.panel-danger:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+#cost-db-table th.db-chk-col,
+#cost-db-table td.db-chk-col,
+#sec-dbs th.db-chk-col,
+#sec-dbs td.db-chk-col {
+  width: 32px;
+  min-width: 32px;
+  text-align: center;
+  padding-left: 6px !important;
+  padding-right: 4px !important;
+}
+.db-row-chk,
+.db-all-chk {
+  width: 14px;
+  height: 14px;
+  vertical-align: middle;
+  accent-color: var(--brand, #2563eb);
+  cursor: pointer;
+  margin: 0;
+}
+#cost-db-table tbody tr,
+#sec-dbs tbody tr {
+  cursor: pointer;
+  user-select: none;
+}
+#cost-db-table tbody tr.sel-multi td,
+#sec-dbs tbody tr.sel-multi td {
+  background: color-mix(in srgb, var(--brand, #2563eb) 10%, transparent);
+}
+#cost-db-table tbody tr.sel-row td,
+#sec-dbs tbody tr.sel-row td {
+  background: color-mix(in srgb, var(--brand, #2563eb) 16%, transparent);
+}

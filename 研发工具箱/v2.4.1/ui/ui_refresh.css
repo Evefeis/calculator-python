@@ -1,0 +1,104 @@
+/* Shared controls and clearer reading space; all colors inherit the active theme. */
+.page .card-head{gap:8px;flex-wrap:wrap}
+.page .card-head .btnrow{flex-wrap:wrap}
+.page .btn:focus-visible,.matrix-project-name:focus-visible,.matrix-task-link:focus-visible{outline:2px solid var(--brand);outline-offset:3px}
+.page .btn:not(:disabled){transition:background .14s,border-color .14s,box-shadow .14s}
+.page .btn:disabled{cursor:not-allowed}
+.file-list{max-height:180px;overflow:auto;scrollbar-gutter:stable}
+.file-list .file-name,.file-list .name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.preview-find{display:flex;align-items:center;gap:12px;margin:10px 0;flex-wrap:wrap}
+.preview-find[hidden],pre.log[hidden]{display:none!important}
+.preview-find .inp{width:250px;max-width:100%}
+.preview-expanded{position:fixed!important;inset:42px 20px 28px!important;z-index:70!important;display:flex!important;flex-direction:column!important;overflow:auto!important;margin:0!important;box-shadow:0 0 0 100vmax #14253c66!important}
+.preview-expanded .table-wrap{flex:1;min-height:250px;max-height:none!important}
+.preview-expanded .card-head{flex:none}
+.table-wrap tbody tr[hidden]{display:none!important}
+.matrix-project-main{height:78px;position:relative;padding:9px 10px 28px;align-items:flex-start}
+.matrix-project-main>input{margin-top:2px!important}
+.matrix-project-name{align-self:flex-start;line-height:1.45}
+.matrix-task-link,.matrix-no-tasks{position:absolute;right:9px;bottom:7px;font-size:10px}
+.matrix-no-tasks{color:var(--muted)}
+@media(prefers-reduced-motion:reduce){.page .btn{transition:none}}
+.column-resize{position:absolute;right:0;top:0;bottom:0;width:8px;cursor:col-resize;touch-action:none}
+.column-resize:hover{background:var(--brand-soft)}
+.short-path{max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.reference-error{color:#c13c34!important;background:color-mix(in srgb,#dd5252 12%,var(--card))}
+.file-summary:empty{display:none}
+.sidebar{position:relative;padding-bottom:76px;box-sizing:border-box;min-height:0}
+.sidebar .side-foot{position:absolute;left:0;right:0;bottom:0;box-sizing:border-box;margin:0;transform:none;height:76px}
+.sidebar .nav{min-height:0;overscroll-behavior:contain;scrollbar-gutter:stable}
+.sidebar .side-foot,.statusbar{isolation:isolate;backface-visibility:hidden}
+.window-resize-edge{position:fixed;z-index:10000;touch-action:none;user-select:none;background:transparent}
+.edge-West{left:0;top:7px;bottom:7px;width:6px;cursor:ew-resize}
+.edge-East{right:0;top:7px;bottom:7px;width:6px;cursor:ew-resize}
+.edge-North{top:0;left:7px;right:7px;height:5px;cursor:ns-resize}
+.edge-South{bottom:0;left:7px;right:7px;height:6px;cursor:ns-resize}
+.edge-NorthWest,.edge-NorthEast,.edge-SouthWest,.edge-SouthEast{width:7px;height:7px}
+.edge-NorthWest{top:0;left:0;cursor:nwse-resize}.edge-NorthEast{top:0;right:0;cursor:nesw-resize}
+.edge-SouthWest{bottom:0;left:0;cursor:nesw-resize}.edge-SouthEast{bottom:0;right:0;cursor:nwse-resize}
+
+/* PREVIEW11: keep the native surface inside the actual expanded viewport. */
+.preview-file-picker{display:flex;align-items:center;gap:12px;margin:10px 0;flex:none;min-width:0}
+.preview-file-picker[hidden]{display:none!important}
+.preview-file-picker label{flex:none;color:var(--muted)}
+.preview-file-picker select{flex:1;min-width:0;width:100%;text-overflow:ellipsis}
+.preview-expanded{overflow:hidden!important}
+.preview-expanded .table-wrap{flex:1 1 0!important;height:auto!important;min-height:0!important;width:100%;box-sizing:border-box}
+.preview-expanded .card-head,.preview-expanded .preview-file-picker,.preview-expanded .legend{flex-shrink:0}
+
+.preview-expanded .preview-expand{order:100;margin-left:12px;flex:none;background:var(--brand);color:white;border-color:var(--brand);font-weight:600;min-width:112px}
+.preview-expanded .card-head>.preview-zoom{margin-left:auto}
+.preview-expanded .preview-file-picker select{max-width:none}
+
+/* PREVIEW14: explicit contrast under every glass/theme/hover state. */
+html .page .preview-expanded .btn.preview-expand,
+html .page .preview-expanded .btn.preview-expand:hover,
+html .page .preview-expanded .btn.preview-expand:active{
+ background:#f7faff!important;color:#243247!important;
+ border:1px solid #93a2b8!important;opacity:1!important;
+ text-shadow:none!important;backdrop-filter:none!important;
+ -webkit-backdrop-filter:none!important;box-shadow:0 1px 3px #0002!important;
+}
+html[data-theme="dark"] .page .preview-expanded .btn.preview-expand,
+html[data-theme="dark"] .page .preview-expanded .btn.preview-expand:hover,
+html[data-theme="dark"] .page .preview-expanded .btn.preview-expand:active{
+ background:#303645!important;color:#edf0f8!important;border-color:#8492aa!important;
+}
+
+/* NAV15: compact rail has no spare width for a reserved scrollbar gutter. */
+html[data-sidebar="collapsed"] .sidebar .nav{scrollbar-gutter:auto;scrollbar-width:none}
+html[data-sidebar="collapsed"] .sidebar .nav::-webkit-scrollbar{display:none}
+
+
+/* Keep reference editing and file actions readable in every theme. */
+.sidebar .side-state { display: none; }
+.statusbar { font-size: calc(11px * var(--text-scale, 1)); }
+.page .panel-action {
+  background: color-mix(in srgb, var(--brand) 13%, var(--card));
+  border-color: color-mix(in srgb, var(--brand) 40%, var(--border));
+  color: var(--text);
+  font-weight: 650;
+}
+.page .panel-action:hover {
+  background: color-mix(in srgb, var(--brand) 22%, var(--card));
+}
+.page .panel-quiet { background: transparent; border-color: transparent; box-shadow: none; color: var(--muted); }
+.page .panel-quiet:hover { background: var(--state-hover); color: var(--text); }
+.file-list .fi .rm { color: var(--muted); }
+.file-list .fi .rm:is(:hover, :focus-visible) { color: var(--danger); }
+.reference-mapping {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  min-inline-size: 0;
+  margin: 10px 0;
+  padding: 8px 12px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--soft);
+}
+.reference-mapping legend { padding: 0 5px; color: var(--text2); font-weight: 600; font-size: calc(12px * var(--text-scale, 1)); }
+.reference-mapping label { display: flex; flex: 1 1 135px; flex-direction: column; gap: 4px; min-width: 0; color: var(--text2); font-size: calc(12px * var(--text-scale, 1)); }
+.reference-mapping select.sel { width: 100%; max-width: none; min-width: 0; }
+#page-second .card:not(.native-preview-card) #sec-preview-file-picker,
+#page-second .native-preview-card #sec-prev-files { display: none; }
