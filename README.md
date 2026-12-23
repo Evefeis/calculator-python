@@ -2,7 +2,7 @@
 
 在 Windows 上批量处理 Excel BOM，完成成本核算、交期回填、二供统计和采购订单清洗。
 
-**[查看 Windows 版本下载列表](https://github.com/Evefeis/calculator-python/releases)** · [v2.4.1 源码](研发工具箱/v2.4.1/) · [更新日志](研发工具箱/v2.4.1/CHANGELOG.md)
+**[下载 v2.4.1 Windows x64 免安装版（ZIP，51.8 MB）](https://github.com/Evefeis/calculator-python/releases/download/v2.4.1-toolbox/RD-Toolbox-v2.4.1-windows-x64.zip)** · [发布说明](https://github.com/Evefeis/calculator-python/releases/tag/v2.4.1-toolbox) · [v2.4.1 源码](研发工具箱/v2.4.1/) · [更新日志](研发工具箱/v2.4.1/CHANGELOG.md)
 
 ## 快速上手
 
